@@ -1,0 +1,26 @@
+{
+  "name": "smart-agent",
+  "version": "0.1.0",
+  "description": "Open-source personal AI agent: understands vague requests, asks for missing context, remembers you, and runs conditional tasks (\"if X happens, do Y\") in the background.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/cli.ts",
+    "watcher": "tsx src/watcher.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@google/genai": "^3.9.0",
+    "openai": "^7.72.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
