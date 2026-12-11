@@ -1,0 +1,65 @@
+<div class="msg agent">
+  <div class="orb orb-xs" [class.working]="live()" aria-hidden="true"></div>
+  <div class="msg-main">
+    <div class="msg-head">
+      <span class="name">Agent</span><time>{{ time() }}</time>
+      @if (took()) { <span class="took">· {{ took() }}</span> }
+    </div>
+
+    @if (run(); as r) {
+      <details class="trace" open>
+        <summary>
+          <span class="trace-status" [class.shimmer]="r.resumedAt !== null">{{ r.status }}</span>
+          <span class="elapsed">{{ elapsed() }}</span>
+          <app-icon class="chev" name="chevron" size="sm" />
+        </summary>
+        @if (r.thinking) { <div class="thinking-text">{{ r.thinking }}</div> }
+        <ng-container *ngTemplateOutlet="stepList" />
+      </details>
+    } @else if (tools().length) {
+      <details class="trace">
+        <summary>
+          <span class="trace-status">{{ summary() }}</span>
+          @if (took()) { <span class="elapsed">· {{ took() }}</span> }
+          <app-icon class="chev" name="chevron" size="sm" />
+        </summary>
+        <ng-container *ngTemplateOutlet="stepList" />
+      </details>
+    }
+
+    @for (c of cards(); track $index) {
+      @if (c.kind === 'ask') { <app-ask-card [step]="c" /> } @else { <app-confirm-card [step]="c" /> }
+    }
+
+    @if (message().text) {
+      <div class="body md" [class.caret]="live()" appExternalLinks [innerHTML]="html()"></div>
+    }
+
+    @if (!live() && message().text) {
+      <div class="msg-actions">
+        <button class="icon-btn" type="button" title="Copy reply" aria-label="Copy reply" (click)="copy()"><app-icon name="copy" size="sm" /></button>
+      </div>
+    }
+  </div>
+</div>
+
+<ng-template #stepList>
+  @if (tools().length) {
+    <ol class="steps">
+      @for (s of tools(); track $index) {
+        <li class="step" [class.running]="!s.done" [class.ok]="s.done && s.ok" [class.fail]="s.done && !s.ok">
+          <span class="step-ico"><app-icon [name]="toolInfo(s.name, s.input).icon" size="sm" /></span>
+          <div class="step-body">
+            <div class="step-label">{{ toolInfo(s.name, s.input).label }}</div>
+            @if (s.done && s.result) {
+              <details class="step-detail">
+                <summary>{{ s.ok ? 'Show result' : 'Show error' }}</summary>
+                <pre>{{ s.result }}</pre>
+              </details>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+  }
+</ng-template>

@@ -52,11 +52,11 @@ In the project folder (the one with `package.json`), run:
 npm install
 ```
 
-This downloads the libraries the agent needs into `node_modules/`. You only do it once.
+This downloads the libraries for the agent and the web app (it installs `client/` too). You only do it once.
 
 ## 4. Add your API key
 
-Keys go in a file named **`.env`** in the main project folder, next to `package.json`, **not** inside `src/`. Don't put keys in any `.ts` file.
+Keys go in a file named **`.env`** in the main project folder, next to `package.json`, **not** inside `server/` or `client/`. Don't put keys in any `.ts` file.
 
 ```
 Day1/
@@ -64,7 +64,8 @@ Day1/
 ├── .env.example    ← template showing every setting
 ├── package.json
 ├── README.md
-└── src/
+├── server/
+└── client/
 ```
 
 ### Step 4a: create the `.env` file
@@ -124,42 +125,34 @@ ANTHROPIC_API_KEY=sk-ant-...your-key...
 
 ## 5. Run it
 
-Open **two terminals** in the project folder (in VS Code: **Terminal → New Terminal**, then the **+** button for a second one).
-
-**Terminal 1: chat with the agent**
+In the project folder, run:
 
 ```bash
 npm start
 ```
 
-The first line shows which AI it is using, for example `gemini: gemini-flash-latest`. Type your request after `you ›` and press Enter.
+This builds the web app and starts it. Your browser opens **http://localhost:3000** by itself; if it doesn't, open that address. The first start takes about half a minute while the app is built.
 
-**Terminal 2: the background watcher**
+Keep that terminal open while you use the agent; press **Ctrl+C** in it to stop. The background watcher, which checks your "if X then Y" tasks, runs inside it, so you don't need a second terminal.
 
-```bash
-npm run watcher
-```
+### The screen
 
-Leave this running. It checks your "if X then Y" tasks every minute and runs them when the condition comes true. If you close it, watches pause until you start it again.
+- **Chat**: type a request and press Enter. While the agent works you see each step live ("Checking the weather in Shimla", "Searching the web for …") with a timer.
+- **Questions**: when it needs a detail, a card appears with a box to type your answer. The timer pauses while it waits for you.
+- **Approvals**: before it acts for you (opening a booking page, creating a watch) you get **Approve** / **Decline** buttons.
+- **Sidebar**: **Watches** (your conditional tasks, with Cancel), **Approvals** (actions background tasks prepared while you were away), **Memory** (what it knows about you, with delete), **Activity** (everything it did).
+- **New chat** starts a fresh conversation; memory and watches are kept. The sun/moon button switches light and dark theme.
 
-You only need the watcher for conditional tasks. For normal questions and searches, `npm start` alone is enough.
-
-### Chat commands
-
-Type these at the `you ›` prompt:
+### Other ways to run it
 
 | Command | What it does |
 |---|---|
-| `/help` | Show the commands |
-| `/watches` | List your conditional tasks and their status |
-| `/memory` | Show what the agent remembers about you |
-| `/approvals` | Review actions that waited for your OK while you were away |
-| `/new` | Start a fresh conversation (memory is kept) |
-| `/exit` | Quit |
+| `npm start` | Build the web app and run everything (normal use) |
+| `npm run serve` | Run without rebuilding the web app (faster, if you didn't change `client/`) |
 
-### Approvals
+If the app is accidentally started twice, only one copy checks your watches, so nothing fires twice.
 
-Before it does anything on your behalf, such as opening a booking page or creating a watch, the agent asks you to confirm with `y` or `n`. When a watch fires while you aren't chatting, those actions wait in a queue. You'll see them the next time you run `npm start`, or with `/approvals`.
+To use another port, add `UI_PORT=3001` to `.env`. To stop the browser opening by itself, add `UI_OPEN=false`.
 
 ## 6. Things to try
 
@@ -185,6 +178,9 @@ Only the key for your chosen AI is required. Everything else is optional.
 | `ANTHROPIC_MODEL` | Claude model name | `claude-opus-5-5` |
 | `NTFY_TOPIC` | Sends notifications to your phone. Install the [ntfy](https://ntfy.sh) app, subscribe to a long random topic name and put that name here | Notifications only in the terminal |
 | `WATCHER_TICK_SECONDS` | How often the watcher wakes up to check due watches | `60` |
+| `UI_PORT` | Port of the web app | `3000` |
+| `UI_OPEN` | `false` = don't open the browser on start | opens it |
+| `UI_WATCHER` | `false` = the web app doesn't run the watcher | runs it |
 
 `.env.example` has all of these with comments.
 
@@ -199,58 +195,100 @@ Only the key for your chosen AI is required. Everything else is optional.
 | Gemini: free-tier limit reached (429) | Google limits free requests per minute and per day. Wait a minute, or try again tomorrow. |
 | Gemini: "high demand" / 503 | Google's servers are busy. The agent retries automatically; if it still fails, try again a bit later. |
 | Gemini: "model not found" (404) | Set `GEMINI_MODEL` in `.env` to a model your key can use, e.g. `gemini-flash-latest`. |
-| A watch never runs | `npm run watcher` must be running. Check the task with `/watches`. |
+| A watch never runs | The app (`npm start`) must be running. The sidebar shows "Watcher on" when it is. |
+| "Port 3000 is already in use" | The app is probably already running: open http://localhost:3000. Or set `UI_PORT=3001` in `.env`. |
+| The page says the web UI hasn't been built | Run `npm start` (not `npm run serve`), which builds it first. |
 | The weather is for the wrong town | Some names exist in several states. Include the state, e.g. "Manali, Himachal Pradesh, India". |
 
 ## 9. How it works
 
 ```
- you ─► cli.ts ─► agent.ts ─► agent-gemini.ts | agent-openai.ts | agent-claude.ts   (AI + tools loop)
-                    │          tools/execute.ts: checks tool input, asks approval for sensitive tools
-                    │
-                    ├─ ask_user / remember / forget
-                    ├─ get_weather (Open-Meteo, free, no key)
-                    ├─ web search (Google Search / OpenAI search / Claude search)
-                    ├─ create_watch / list_watches / cancel_watch ──► data/watches.json
-                    └─ send_notification / open_in_browser
-                                                     ▲
- watcher.ts ── every minute: check due watches ──────┘
+ you ─► browser (Angular, client/) ─► server/main.ts /api
+                                          │
+                                          ▼
+                                      agent.ts ─► agent-gemini.ts | agent-openai.ts | agent-claude.ts
+                                          │        (AI + tools loop; tools/execute.ts checks input
+                                          │         and asks your approval for sensitive tools)
+                                          ├─ ask_user / remember / forget
+                                          ├─ get_weather (Open-Meteo, free, no key)
+                                          ├─ web search (Google / OpenAI / Claude search)
+                                          ├─ create_watch / list_watches / cancel_watch ──► data/watches.json
+                                          └─ send_notification / open_in_browser
+                                                                    ▲
+ watch-loop.ts (inside main.ts) ── every minute: check due watches ┘
      condition true? ─► new agent run with "[WATCH TRIGGERED]" + the saved context
-                        sensitive actions ─► data/approvals.json (reviewed on next `npm start`)
+                        sensitive actions ─► data/approvals.json (Approvals panel)
 ```
 
 Weather conditions are checked by plain code, so they cost no AI usage until they fire. Free-form conditions ("if the flight price drops below ₹4000") use a short AI + web search check.
 
 Everything the agent stores is plain JSON in the `data/` folder, which is created on first run and never committed. Delete a file there to reset that part.
 
-### Project files
+### Project structure
 
-| File | Purpose |
-|---|---|
-| `src/cli.ts` | The chat screen you type into |
-| `src/watcher.ts` | The background checker for conditional tasks |
-| `src/agent.ts` | Picks the AI provider from `.env` |
-| `src/agent-gemini.ts`, `agent-openai.ts`, `agent-claude.ts` | One file per AI provider |
-| `src/prompt.ts` | The instructions that make the agent ask the right questions |
-| `src/conditions.ts` | Checks whether a watch's condition is true |
-| `src/config.ts` | Reads the `.env` settings |
-| `src/store.ts` | Saves memory, watches and approvals in `data/` |
-| `src/tools/` | One file per ability (weather, memory, watches, notifications, browser) |
+The project has two parts: the **agent backend** (`server/`, Node + TypeScript) and the **web app** (`client/`, Angular 18).
+
+```
+AgenticAI/
+├── .env                      your keys (never committed)
+├── package.json              npm start / build / cli / watcher
+├── server/                   agent backend (Node)
+│   ├── main.ts               entry point: web server for the Angular app and the /api it calls
+│   ├── watch-loop.ts         background watcher (checks watches, runs inside main.ts)
+│   ├── agent.ts              picks the AI provider from .env
+│   ├── agent-gemini.ts / agent-openai.ts / agent-claude.ts   one file per AI provider
+│   ├── prompt.ts             instructions that make the agent ask the right questions
+│   ├── conditions.ts         checks whether a watch's condition is true
+│   ├── errors.ts             friendly error messages
+│   ├── config.ts             reads .env
+│   ├── store.ts              memory, watches, approvals in data/
+│   └── tools/                one file per ability (weather, memory, watches, notifications, browser)
+└── client/                   web app (Angular 18, standalone components)
+    ├── proxy.conf.json       dev server sends /api to the backend
+    └── src/
+        ├── environments/     environment.ts (dev) / environment.prod.ts (build)
+        └── app/
+            ├── app.config.ts       providers: router, HttpClient + interceptor, NgRx store, Toastr
+            ├── app.routes.ts       lazy-loaded pages
+            ├── app.component.ts    shell: sidebar + routed page
+            ├── assets/scss/        theme variables, shared styles, Markdown, toasts
+            ├── common/
+            │   ├── models/         API and chat types
+            │   ├── service/        agent-api, chat-stream (live events), chat, agent-state (polling), theme, layout, storage
+            │   ├── interceptors/   api-error (toasts for failed calls)
+            │   ├── directives/     autosize textarea, external links
+            │   ├── utils/          markdown, time, tool labels, icons
+            │   ├── icon/           <app-icon>
+            │   ├── header/         top bar with live status
+            │   └── sidebar/        sidebar + panels (watches, approvals, memory, activity)
+            ├── pages/chat/         chat page: welcome, agent-message, ask-card, confirm-card, composer
+            └── state-store/        NgRx: actions, reducer, selectors for the sidebar data
+```
+
+### Working on the web app
+
+For live reload while you change files in `client/`, use two terminals:
+
+```bash
+npm run dev:api     # terminal 1: the agent backend on :3000
+npm run dev:ui      # terminal 2: Angular dev server on http://localhost:4200 (reloads on save)
+```
 
 ### Adding abilities
 
-Each tool is one small file in `src/tools/`: a name, a description, a zod schema for its input, and a `run` function. Add an `approval` function if it acts on your behalf. Then register it in `src/tools/index.ts`; it works with all three AI providers. Ideas: a hotel or flight booking API, email, Google Calendar, Telegram.
+Each tool is one small file in `server/tools/`: a name, a description, a zod schema for its input, and a `run` function. Add an `approval` function if it acts on your behalf. Then register it in `server/tools/index.ts`; it works with all three AI providers. Ideas: a hotel or flight booking API, email, Google Calendar, Telegram.
 
 Check your changes compile with:
 
 ```bash
-npm run typecheck
+npm run typecheck   # backend
+npm run build       # web app
 ```
 
 ## 10. Limits
 
 - **It does not pay for anything.** It finds the option and opens the booking page or sends you the link; you complete the payment. Fully automatic booking needs a booking-API tool added.
-- **Watches only run while `npm run watcher` is running.** To keep it always on, run it on a computer that stays awake, or as a Windows Task Scheduler task.
+- **Watches only run while the app is running.** To keep it always on, run it on a computer that stays awake, or as a Windows Task Scheduler task.
 - **Free Gemini has daily limits.** One request can use several AI calls, because the agent searches and works in steps.
 - **Reading a full web page is Claude-only.** With Gemini and OpenAI, the agent relies on search results.
 

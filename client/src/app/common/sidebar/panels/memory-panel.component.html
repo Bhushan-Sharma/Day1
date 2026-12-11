@@ -1,0 +1,18 @@
+@if (!memory().length) {
+  <div class="panel-empty">
+    <app-icon name="bookmark" />I don't know anything about you yet. Tell me things like your home city or budget, and I'll remember.
+  </div>
+} @else {
+  <p class="panel-note">What I remember about you between conversations.</p>
+  @for (m of memory(); track m.key) {
+    <div class="mem-row">
+      <div>
+        <div class="mem-key">{{ humanKey(m.key) }}</div>
+        <div class="mem-val">{{ m.value }}</div>
+      </div>
+      <button class="icon-btn" type="button" title="Forget this" [attr.aria-label]="'Forget ' + humanKey(m.key)" (click)="forget(m)">
+        <app-icon name="trash" size="sm" />
+      </button>
+    </div>
+  }
+}

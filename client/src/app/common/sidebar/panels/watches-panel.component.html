@@ -1,0 +1,29 @@
+@if (!watches().length) {
+  <div class="panel-empty">
+    <app-icon name="eye" />No watches yet. Ask for something like “tell me if it rains tomorrow in Pune” and I'll keep an eye on it.
+  </div>
+} @else {
+  @if (!watcher()?.running) {
+    <p class="panel-note"><app-icon name="alert" size="sm" /> The watcher isn't running, so watches are paused.</p>
+  }
+  @for (w of watches(); track w.id) {
+    <div class="card">
+      <div class="card-title">
+        <span>{{ w.title }}</span><span class="pill" [class]="'pill ' + w.status">{{ w.status }}</span>
+      </div>
+      <div class="card-sub">{{ conditionText(w.condition) }}</div>
+      <div class="card-meta"><app-icon name="clock" size="sm" /><span>{{ meta(w) }}</span></div>
+      @if (w.result) {
+        <details>
+          <summary>What the agent did</summary>
+          <p>{{ w.result }}</p>
+        </details>
+      }
+      @if (w.status === 'active') {
+        <div class="card-actions">
+          <button class="btn btn-sm btn-danger" type="button" (click)="cancel(w)"><app-icon name="x" size="sm" />Cancel watch</button>
+        </div>
+      }
+    </div>
+  }
+}

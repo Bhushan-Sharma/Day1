@@ -1,0 +1,17 @@
+@if (!approvals().length) {
+  <div class="panel-empty">
+    <app-icon name="shield" />Nothing waiting. When a watch fires while you're away, actions that need your OK show up here.
+  </div>
+} @else {
+  <p class="panel-note">These came from background tasks. Nothing runs until you approve it.</p>
+  @for (a of approvals(); track a.id) {
+    <div class="card">
+      <div class="card-title"><span>{{ a.summary }}</span></div>
+      <div class="card-meta"><app-icon name="clock" size="sm" /><span>{{ meta(a) }}</span></div>
+      <div class="card-actions">
+        <button class="btn btn-primary btn-sm" type="button" [disabled]="deciding().has(a.id)" (click)="decide(a, true)"><app-icon name="check" size="sm" />Approve</button>
+        <button class="btn btn-sm" type="button" [disabled]="deciding().has(a.id)" (click)="decide(a, false)"><app-icon name="x" size="sm" />Reject</button>
+      </div>
+    </div>
+  }
+}

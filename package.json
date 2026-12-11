@@ -5,8 +5,12 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "start": "tsx src/cli.ts",
-    "watcher": "tsx src/watcher.ts",
+    "postinstall": "npm --prefix client install",
+    "start": "npm run build && tsx server/main.ts",
+    "build": "npm --prefix client run build",
+    "serve": "tsx server/main.ts",
+    "dev:api": "tsx server/main.ts --no-open",
+    "dev:ui": "npm --prefix client start",
     "typecheck": "tsc --noEmit"
   },
   "engines": {

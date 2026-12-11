@@ -1,0 +1,108 @@
+@use 'mixins' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-width: 0;
+}
+
+.banners {
+  padding: 12px 28px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 920px;
+  width: 100%;
+  margin: 0 auto;
+  @include mobile { padding: 12px 16px 0; }
+}
+.banner {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid;
+  font-size: 13.5px;
+  animation: rise 0.3s var(--ease);
+  > div { flex: 1; }
+  strong { display: block; margin-bottom: 2px; }
+  code { font-family: var(--mono); font-size: 12.5px; background: var(--code-bg); padding: 1px 6px; border-radius: 5px; }
+  &.warn { background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.3); }
+  &.info { background: rgba(139, 108, 255, 0.08); border-color: rgba(139, 108, 255, 0.3); }
+}
+
+.thread { flex: 1; overflow-y: auto; scrollbar-width: thin; }
+.thread-inner {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 28px 20px;
+  @include mobile { padding: 20px 16px; }
+}
+
+.msg.user {
+  justify-content: flex-end;
+  .bubble {
+    max-width: min(78%, 620px);
+    background: var(--user-bubble);
+    color: #fff;
+    padding: 11px 16px;
+    border-radius: 18px 18px 4px 18px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.25);
+    @include mobile { max-width: 88%; }
+  }
+}
+.msg-main { flex: 1; min-width: 0; }
+
+.error-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.07);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  > app-icon { color: var(--danger); margin-top: 2px; }
+  > div { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+  margin: 10px 0 26px;
+  text-align: center;
+  &::before,
+  &::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+}
+
+.composer-wrap {
+  position: relative;
+  padding: 10px 28px 16px;
+  max-width: 916px;
+  width: 100%;
+  margin: 0 auto;
+  @include mobile { padding: 8px 12px 12px; }
+}
+.jump {
+  position: absolute;
+  top: -46px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
+  color: var(--text-2);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow);
+  animation: rise 0.2s var(--ease);
+}

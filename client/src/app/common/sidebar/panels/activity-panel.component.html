@@ -1,0 +1,13 @@
+@if (!activity().length) {
+  <div class="panel-empty"><app-icon name="activity" />No activity yet. Every action the agent takes is logged here.</div>
+} @else {
+  @for (a of activity(); track $index) {
+    <div class="act">
+      <app-icon [name]="icon(a.text)" size="sm" />
+      <div>
+        <span>{{ short(a.text) }}</span>
+        <time>{{ timeAgo(a.time) }}</time>
+      </div>
+    </div>
+  }
+}

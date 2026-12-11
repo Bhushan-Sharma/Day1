@@ -1,0 +1,9 @@
+<header class="topbar">
+  <button class="icon-btn only-mobile" type="button" aria-label="Open panel" (click)="layout.openSidebar()">
+    <app-icon name="menu" />
+  </button>
+  <h1 class="title" [title]="title()">{{ title() }}</h1>
+  <div class="chip" [class]="'chip ' + runState().kind" aria-live="polite">
+    <span class="dot"></span><span>{{ runState().label }}</span>
+  </div>
+</header>

@@ -1,0 +1,20 @@
+<div class="welcome">
+  <div class="orb orb-lg" aria-hidden="true"></div>
+  <h2>What can I take care of for you?</h2>
+  <p class="lead">Tell me in your own words, even vaguely. I'll work out the details, ask only what matters, and act with your OK.</p>
+
+  <div class="suggestions">
+    @for (s of suggestions; track s.title) {
+      <button class="suggestion" type="button" (click)="pick.emit(s.text)">
+        <span class="s-ico"><app-icon [name]="s.icon" /></span>
+        <span><strong>{{ s.title }}</strong><span class="s-text">{{ s.text }}</span></span>
+      </button>
+    }
+  </div>
+
+  <ol class="how">
+    @for (s of steps; track s.title; let i = $index) {
+      <li><span class="how-n">{{ i + 1 }}</span><div><strong>{{ s.title }}</strong><span>{{ s.text }}</span></div></li>
+    }
+  </ol>
+</div>

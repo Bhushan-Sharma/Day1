@@ -1,0 +1,41 @@
+@use 'mixins' as *;
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  backdrop-filter: blur(12px);
+  @include mobile { padding: 12px 16px; }
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  &.busy .dot { background: var(--a1); animation: pulse 1s ease-in-out infinite; }
+  &.wait .dot { background: var(--warn); animation: pulse 1.4s ease-in-out infinite; }
+  &.off .dot { background: var(--danger); }
+}

@@ -1,0 +1,14 @@
+<div class="confirm-card" [class.resolved]="decided()">
+  <div class="card-kicker"><app-icon name="shield" size="sm" />{{ decided() ? 'Approval' : 'Approval needed' }}</div>
+  <div class="card-q">{{ step().summary }}</div>
+  @if (decided()) {
+    <div class="answer" [class.no]="!step().approved">
+      <app-icon [name]="step().approved ? 'check' : 'x'" size="sm" />{{ step().approved ? 'Approved' : 'Declined' }}
+    </div>
+  } @else {
+    <div class="card-actions">
+      <button #approve class="btn btn-primary btn-sm" type="button" [disabled]="sending()" (click)="decide(true)"><app-icon name="check" size="sm" />Approve</button>
+      <button class="btn btn-sm" type="button" [disabled]="sending()" (click)="decide(false)"><app-icon name="x" size="sm" />Decline</button>
+    </div>
+  }
+</div>

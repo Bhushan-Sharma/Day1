@@ -1,0 +1,75 @@
+<app-header />
+
+@if (server(); as s) {
+  @if (!s.keyReady || s.approvals.length) {
+    <div class="banners">
+      @if (!s.keyReady) {
+        <div class="banner warn">
+          <app-icon name="alert" />
+          <div>
+            <strong>Add your API key to start</strong>
+            Open the <code>.env</code> file in the project folder, set <code>{{ keyName() }}=your-key</code>, save it, then restart with <code>npm start</code>.
+          </div>
+        </div>
+      }
+      @if (s.approvals.length) {
+        <div class="banner info">
+          <app-icon name="shield" />
+          <div>
+            <strong>{{ s.approvals.length }} action{{ s.approvals.length > 1 ? 's' : '' }} waiting for your approval</strong>
+            Background tasks prepared {{ s.approvals.length > 1 ? 'these' : 'this' }} while you were away.
+          </div>
+          <button class="btn btn-sm" type="button" (click)="reviewApprovals()">Review</button>
+        </div>
+      }
+    </div>
+  }
+}
+
+<section class="thread" #thread (scroll)="onScroll()" aria-live="polite" aria-label="Conversation">
+  <div class="thread-inner">
+    @if (!chat.messages().length && !chat.live()) {
+      <app-welcome (pick)="send($event)" />
+    }
+
+    @for (m of chat.messages(); track $index; let i = $index) {
+      @switch (m.role) {
+        @case ('user') {
+          <div class="msg user"><div class="bubble">{{ m.text }}</div></div>
+        }
+        @case ('agent') {
+          <app-agent-message [message]="m" />
+        }
+        @case ('error') {
+          <div class="msg agent">
+            <div class="orb orb-xs" aria-hidden="true"></div>
+            <div class="msg-main">
+              <div class="msg-head"><span class="name">Agent</span></div>
+              <div class="error-card">
+                <app-icon name="alert" />
+                <div>{{ m.text }}</div>
+                @if (m.retry) {
+                  <button class="btn btn-sm" type="button" [disabled]="chat.busy()" (click)="retry(i)"><app-icon name="retry" size="sm" />Try again</button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+        @default {
+          <div class="divider">{{ m.text }}</div>
+        }
+      }
+    }
+
+    @if (chat.live(); as run) {
+      <app-agent-message [message]="run" [live]="true" />
+    }
+  </div>
+</section>
+
+<footer class="composer-wrap">
+  @if (showJump()) {
+    <button class="jump" type="button" aria-label="Scroll to latest message" (click)="jumpToLatest()"><app-icon name="chevron" /></button>
+  }
+  <app-composer />
+</footer>

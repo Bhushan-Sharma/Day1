@@ -1,0 +1,13 @@
+<div class="ask-card" [class.resolved]="answered()">
+  <div class="card-kicker"><app-icon name="help" size="sm" />{{ answered() ? 'Question' : 'The agent needs a detail' }}</div>
+  <div class="card-q md" appExternalLinks [innerHTML]="question()"></div>
+  @if (answered()) {
+    <div class="answer"><app-icon name="check" size="sm" />{{ step().answer || '(no answer)' }}</div>
+  } @else {
+    <form class="ask-form" (ngSubmit)="submit()">
+      <input #field type="text" name="answer" placeholder="Type your answer…" aria-label="Your answer" maxlength="4000"
+             [ngModel]="value()" (ngModelChange)="value.set($event)" [disabled]="sending()" autocomplete="off" />
+      <button class="btn btn-primary btn-sm" type="submit" [disabled]="sending()"><app-icon name="send" size="sm" />Reply</button>
+    </form>
+  }
+</div>

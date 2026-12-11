@@ -1,0 +1,10 @@
+<form class="composer" (ngSubmit)="submit()">
+  <label for="message" class="sr-only">Message the agent</label>
+  <textarea #box id="message" name="message" rows="1" appAutosize maxlength="8000" autocomplete="off"
+            [placeholder]="chat.busy() ? 'The agent is working… you can type your next message' : 'Ask anything…'"
+            [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)"></textarea>
+  <button type="submit" class="send" aria-label="Send message" [disabled]="chat.busy() || !text().trim()">
+    <app-icon name="send" />
+  </button>
+</form>
+<div class="hint"><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line · <kbd>/</kbd> to focus · Actions always ask before running</div>
