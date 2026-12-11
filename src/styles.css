@@ -1,0 +1,56 @@
+﻿:root {
+  font-family: system-ui, sans-serif;
+  color: #202124;
+  background: #fff;
+  --line: #dedede;
+  --muted: #565656;
+}
+
+* { box-sizing: border-box; }
+body, h1, p { margin: 0; }
+button, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .5; }
+button:focus-visible, textarea:focus-visible { outline: 2px solid #2457a6; outline-offset: 2px; }
+
+.workspace {
+  width: min(960px, calc(100% - 32px));
+  margin: 24px auto;
+}
+
+.card { border: 1px solid var(--line); border-radius: 6px; }
+.chat { display: flex; flex-direction: column; height: clamp(380px, 80dvh, 780px); }
+.card-header, .composer-area { padding: 12px 14px; }
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+h1 { font-size: 1rem; }
+.quiet { padding: 4px; border: 0; background: transparent; color: var(--muted); font-size: .8rem; }
+.quiet:hover:not(:disabled) { text-decoration: underline; }
+.transcript { flex: 1; min-height: 0; overflow: auto; padding: 14px; }
+.empty { color: var(--muted); font-size: .875rem; }
+
+.message { padding: 10px 0; overflow-wrap: anywhere; }
+.message + .message { border-top: 1px solid var(--line); }
+.message strong { display: block; margin-bottom: 4px; font-size: .8rem; }
+.message div { white-space: pre-wrap; line-height: 1.5; }
+
+.composer-area { border-top: 1px solid var(--line); }
+.composer { display: flex; gap: 8px; align-items: flex-end; }
+.composer textarea { flex: 1; min-width: 0; resize: vertical; border: 1px solid var(--line); border-radius: 4px; padding: 8px; }
+.send { border: 1px solid #202124; border-radius: 4px; padding: 8px 12px; background: #202124; color: white; }
+.tool-status, .error { margin-bottom: 8px; overflow-wrap: anywhere; }
+.tool-status { display: flex; align-items: center; gap: 7px; width: fit-content; padding: 4px 7px; background: #f2f2f2; font-size: .85rem; }
+.spinner { flex: none; width: 12px; height: 12px; border: 2px solid #bfbfbf; border-top-color: #202124; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error { color: #a22531; font-size: .85rem; }
+
+@media (max-width: 640px) {
+  .workspace { margin: 12px auto; }
+  .chat { height: clamp(360px, 70dvh, 680px); }
+}
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

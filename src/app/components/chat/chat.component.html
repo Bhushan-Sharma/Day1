@@ -1,0 +1,38 @@
+<main class="workspace">
+  <section class="chat card" aria-labelledby="chat-title">
+    <div class="card-header">
+      <h1 id="chat-title">Agent</h1>
+      <button type="button" class="quiet" (click)="agent.clear()"
+        [disabled]="agent.busy() || !agent.messages().length">Clear chat</button>
+    </div>
+
+    <div class="transcript" #transcript role="log" aria-label="Conversation">
+      @if (!agent.messages().length) {
+        <p class="empty">Ask about weather in India or book an appointment.</p>
+      }
+      @for (message of agent.messages(); track $index) {
+        <article class="message">
+          <strong>{{ message.role === 'user' ? 'You' : 'Assistant' }}</strong>
+          <div>{{ message.content }}</div>
+        </article>
+      }
+    </div>
+
+    <div class="composer-area">
+      @if (agent.busy()) {
+        <div class="tool-status" role="status"><span class="spinner" aria-hidden="true"></span>
+          {{ agent.activeToolStatus() || 'Thinking…' }}
+        </div>
+      }
+      @if (agent.error()) {
+        <p class="error" role="alert">{{ agent.error() }}</p>
+      }
+      <form class="composer" (submit)="send($event)">
+        <textarea #composer rows="2" aria-label="Message" placeholder="Ask Agent…"
+          [value]="draft()" (input)="draft.set(composer.value)" (keydown.enter)="onEnter($event)"></textarea>
+        <button class="send" type="submit" [disabled]="agent.busy() || !draft().trim()">Send</button>
+      </form>
+    </div>
+  </section>
+
+</main>
