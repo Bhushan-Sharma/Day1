@@ -95,7 +95,7 @@ Tested live with Gemini: from a few sentences, the AI correctly set up a barber 
 
 ```bash
 # 1. Unzip the project and open a terminal in the folder
-cd booking-agents
+cd smart-booking-hub
 
 # 2. Install
 python -m venv .venv

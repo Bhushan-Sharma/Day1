@@ -10,6 +10,7 @@ Owner (Authorization: Bearer ADMIN_TOKEN; also open when DEMO_MODE=1 for /setup)
   GET  /v1/{business}/records, PATCH /v1/{business}/records/{id}
   GET  /setup                         wizard: pick where the agent is used, then configure it
   GET  /demo                          demo chat UI (DEMO_MODE=1)
+  GET  /admin                         owner dashboard: bookings and orders, filters, status changes
 """
 from __future__ import annotations
 
@@ -23,9 +24,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from . import whatsapp
+from . import admin, whatsapp
 from .registry import Registry, list_templates, validate_config
 from .setup_assistant import SetupAssistant
+from .store import SlotTaken
 
 app = FastAPI(title="Booking Agents")
 REGISTRY = Registry()
@@ -196,6 +198,46 @@ def update_record(business: str, rid: str, body: StatusIn):
     if not rec:
         raise HTTPException(404, "not found")
     return rec
+
+
+# ---- owner dashboard ------------------------------------------------------------------
+@app.get("/admin")
+def admin_page():
+    return FileResponse(STATIC / "admin.html", media_type="text/html")
+
+
+@app.get("/admin/api/overview", dependencies=[Depends(setup_auth)])
+def admin_overview():
+    out = []
+    for key, a in agents().items():
+        recs = a.store.find_records(key, limit=5000)
+        out.append({"key": key, "name": a.business.name, "type": a.business.kind,
+                    "summary": admin.summarize(recs, a.business.timezone)})
+    return {"businesses": out, "statuses": admin.STATUSES}
+
+
+@app.get("/admin/api/{business}/records", dependencies=[Depends(setup_auth)])
+def admin_records(business: str, status: Optional[str] = None, q: Optional[str] = None,
+                  date: Optional[str] = None, limit: int = Query(200, ge=1, le=1000)):
+    a = agent_for(business)
+    recs = [r for r in a.store.find_records(a.business.key, status=status or None, limit=5000)
+            if admin.matches(r, q, date)]
+    return {"records": recs[:limit], "count": len(recs)}
+
+
+@app.patch("/admin/api/{business}/records/{rid}", dependencies=[Depends(setup_auth)])
+def admin_update(business: str, rid: str, body: StatusIn):
+    a = agent_for(business)
+    rec = a.store.get_record(a.business.key, rid)
+    if not rec:
+        raise HTTPException(404, "not found")
+    allowed = admin.allowed_statuses(rec["kind"])
+    if body.status not in allowed:
+        raise HTTPException(422, f"status must be one of: {', '.join(allowed)}")
+    try:
+        return a.store.update_record(a.business.key, rec["id"], status=body.status)
+    except SlotTaken:
+        raise HTTPException(409, "that slot has been booked by someone else since this was cancelled")
 
 
 # ---- setup wizard --------------------------------------------------------------------

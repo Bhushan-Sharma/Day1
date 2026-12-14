@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Booking Hub · Owner Dashboard</title>
+<style>
+  :root { --ink: #1b2430; --muted: #6b7480; --line: #e4e7eb; --bg: #f4f6f8; --brand: #3b5bdb;
+          --ok: #2b8a3e; --warn: #e67700; --bad: #c92a2a; --info: #1971c2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  header h1 span { color: var(--brand); }
+  header a { color: var(--muted); text-decoration: none; font-size: 13px; }
+  main { max-width: 1240px; margin: 0 auto; padding: 20px 24px 40px; }
+  .biz { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .biz button { border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .biz button.on { border-color: var(--brand); background: #edf2ff; color: var(--brand); font-weight: 600; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .card .v { font-size: 24px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filters input, .filters select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+  .filters input[type=search] { flex: 1; min-width: 200px; }
+  .filters button { padding: 8px 14px; border: 0; border-radius: 8px; background: var(--brand); color: #fff; cursor: pointer; font: inherit; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; background: #fafbfc; position: sticky; top: 0; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  .id { font-family: ui-monospace, monospace; font-size: 12.5px; }
+  .sub { color: var(--muted); font-size: 12.5px; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #f1f3f5; }
+  .s-confirmed { background: #e7f5ff; color: var(--info); }
+  .s-completed, .s-delivered { background: #ebfbee; color: var(--ok); }
+  .s-out_for_delivery { background: #fff4e6; color: var(--warn); }
+  .s-cancelled, .s-no_show { background: #fff5f5; color: var(--bad); }
+  td select { padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 13px; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+  .login { max-width: 380px; margin: 80px auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+  .login input { width: 100%; padding: 10px; margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .login button { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: var(--brand); color: #fff; font: inherit; cursor: pointer; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff;
+           padding: 10px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Smart Booking Hub</span> · Owner Dashboard</h1>
+  <a href="/setup">Setup</a><a href="/demo">Demo chat</a>
+  <a href="#" id="logout" class="hidden">Sign out</a>
+</header>
+
+<div id="login" class="login hidden">
+  <h2 style="margin:0 0 4px;font-size:18px">Sign in</h2>
+  <div class="sub">Enter the server's ADMIN_TOKEN.</div>
+  <input id="token" type="password" placeholder="Admin token" autocomplete="current-password">
+  <button id="signin">Open dashboard</button>
+</div>
+
+<main id="app" class="hidden">
+  <div class="biz" id="biz"></div>
+  <div class="cards" id="cards"></div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Search by id, phone, name or notes">
+    <input type="date" id="date">
+    <select id="status"><option value="">All statuses</option></select>
+    <button id="apply">Filter</button>
+  </div>
+  <div class="panel"><table>
+    <thead><tr><th>ID</th><th>Customer</th><th>When</th><th>Details</th><th class="num">Amount</th><th>Status</th><th>Change</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table><div id="empty" class="empty hidden">No records match.</div></div>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const label = s => s.replace(/_/g, " ");
+let state = { businesses: [], statuses: {}, current: null };
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); }
+
+async function api(path, opts = {}) {
+  const token = sessionStorage.getItem("adminToken");
+  const headers = { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) };
+  const r = await fetch(path, { ...opts, headers });
+  if (r.status === 401 || r.status === 403) { showLogin(); throw new Error("auth"); }
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || r.statusText);
+  return body;
+}
+
+function showLogin() { $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("token").focus(); }
+
+function money(n, cur) { return (cur ? cur + " " : "₹") + Number(n || 0).toLocaleString("en-IN"); }
+
+async function load() {
+  const d = await api("/admin/api/overview");
+  state.businesses = d.businesses; state.statuses = d.statuses;
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("logout").classList.toggle("hidden", !sessionStorage.getItem("adminToken"));
+  if (!state.businesses.length) { $("biz").innerHTML = '<div class="sub">No businesses yet. <a href="/setup">Add one in Setup</a>.</div>'; return; }
+  if (!state.businesses.some(b => b.key === state.current)) state.current = state.businesses[0].key;
+  renderBiz(); await loadRecords();
+}
+
+function renderBiz() {
+  $("biz").innerHTML = state.businesses.map(b =>
+    `<button data-k="${esc(b.key)}" class="${b.key === state.current ? "on" : ""}">${esc(b.name)}</button>`).join("");
+  $("biz").querySelectorAll("button").forEach(btn => btn.onclick = () => { state.current = btn.dataset.k; renderBiz(); loadRecords(); });
+  const b = state.businesses.find(x => x.key === state.current), s = b.summary;
+  const kind = b.type === "orders" ? "order" : "appointment";
+  $("cards").innerHTML = [
+    ["Total " + kind + "s", s.total], ["Today", s.today], ["Upcoming", s.upcoming],
+    ["Revenue", money(s.revenue)], ["Cancel rate", (s.cancel_rate * 100).toFixed(1) + "%"],
+  ].map(([k, v]) => `<div class="card"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join("");
+  const opts = state.statuses[kind] || [];
+  const cur = $("status").value;
+  $("status").innerHTML = '<option value="">All statuses</option>' +
+    opts.map(o => `<option value="${o}" ${o === cur ? "selected" : ""}>${label(o)}</option>`).join("");
+}
+
+function details(r) {
+  const d = r.data;
+  if (r.kind === "order") {
+    const items = (d.items || []).map(i => `${i.quantity}× ${i.name}`).join(", ");
+    const where = d.fulfilment === "delivery" ? `Delivery · ${d.delivery_area || ""}` : "Pickup";
+    return `${esc(items)}<div class="sub">${esc(where)}${d.card_message ? " · card: “" + esc(d.card_message) + "”" : ""}</div>`;
+  }
+  return `${esc(d.resource_name)}${d.party_size ? `<div class="sub">Party of ${esc(d.party_size)}</div>` : ""}` +
+         (d.notes ? `<div class="sub">${esc(d.notes)}</div>` : "");
+}
+
+async function loadRecords() {
+  const p = new URLSearchParams();
+  for (const k of ["q", "date", "status"]) if ($(k).value) p.set(k, $(k).value);
+  const d = await api(`/admin/api/${encodeURIComponent(state.current)}/records?${p}`);
+  $("empty").classList.toggle("hidden", d.records.length > 0);
+  $("rows").innerHTML = d.records.map(r => {
+    const dd = r.data, opts = state.statuses[r.kind] || [];
+    return `<tr>
+      <td class="id">${esc(r.id)}</td>
+      <td>${esc(dd.customer_name || "—")}<div class="sub">${esc(r.phone)}</div></td>
+      <td>${esc(dd.date || "")}<div class="sub">${esc(dd.time || dd.slot || "")}</div></td>
+      <td>${details(r)}</td>
+      <td class="num">${r.kind === "order" ? money(dd.total, dd.currency) : (dd.price ? money(dd.price) : "—")}</td>
+      <td><span class="pill s-${esc(r.status)}">${esc(label(r.status))}</span></td>
+      <td><select data-id="${esc(r.id)}">${opts.map(o => `<option value="${o}" ${o === r.status ? "selected" : ""}>${label(o)}</option>`).join("")}</select></td>
+    </tr>`;
+  }).join("");
+  $("rows").querySelectorAll("select").forEach(sel => sel.onchange = () => setStatus(sel.dataset.id, sel.value));
+}
+
+async function setStatus(id, status) {
+  try {
+    await api(`/admin/api/${encodeURIComponent(state.current)}/records/${encodeURIComponent(id)}`,
+              { method: "PATCH", body: JSON.stringify({ status }) });
+    toast(`${id} → ${label(status)}`);
+  } catch (e) { if (e.message !== "auth") toast("Could not update: " + e.message); }
+  await load();
+}
+
+$("signin").onclick = () => { sessionStorage.setItem("adminToken", $("token").value.trim()); load().catch(() => {}); };
+$("token").onkeydown = e => { if (e.key === "Enter") $("signin").click(); };
+$("logout").onclick = e => { e.preventDefault(); sessionStorage.removeItem("adminToken"); showLogin(); };
+$("apply").onclick = () => loadRecords().catch(() => {});
+$("q").onkeydown = e => { if (e.key === "Enter") $("apply").click(); };
+load().catch(() => {});
+</script>
+</body>
+</html>
