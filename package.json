@@ -1,0 +1,16 @@
+{
+  "name": "reserva",
+  "version": "0.1.0",
+  "description": "Reserva: an AI receptionist that books services for small businesses over web chat, WhatsApp or any API client.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "chat": "node --disable-warning=ExperimentalWarning src/cli.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\""
+  }
+}

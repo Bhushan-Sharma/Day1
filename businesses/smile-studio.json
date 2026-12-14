@@ -1,0 +1,74 @@
+{
+  "key": "smile-studio",
+  "name": "Smile Studio Dental",
+  "kind": "dental clinic",
+  "assistant_name": "Maya",
+  "timezone": "Asia/Kolkata",
+  "currency": "INR",
+  "contact": {
+    "phone": "+91 80000 11111",
+    "address": "2nd floor, Lakeview Plaza, MG Road, Pune",
+    "map_url": "https://maps.google.com/?q=Lakeview+Plaza+MG+Road+Pune"
+  },
+  "words": { "provider": "dentist", "customer": "patient", "booking": "appointment" },
+  "booking": {
+    "slot_step_minutes": 30,
+    "min_notice_minutes": 120,
+    "max_days_ahead": 30,
+    "cancel_policy": "Please cancel at least 4 hours before your appointment."
+  },
+  "closed_dates": ["2026-12-25", "2027-01-01"],
+  "providers": [
+    {
+      "id": "dr-mehta",
+      "name": "Dr. Anjali Mehta",
+      "about": "General dentistry, cleanings, fillings, children",
+      "hours": {
+        "mon": [["10:00", "14:00"], ["17:00", "20:00"]],
+        "tue": [["10:00", "14:00"], ["17:00", "20:00"]],
+        "wed": [["10:00", "14:00"]],
+        "thu": [["10:00", "14:00"], ["17:00", "20:00"]],
+        "fri": [["10:00", "14:00"], ["17:00", "20:00"]],
+        "sat": [["10:00", "15:00"]]
+      },
+      "time_off": []
+    },
+    {
+      "id": "dr-khan",
+      "name": "Dr. Imran Khan",
+      "about": "Root canals, crowns, implants, tooth pain",
+      "hours": {
+        "mon": [["16:00", "21:00"]],
+        "wed": [["16:00", "21:00"]],
+        "fri": [["16:00", "21:00"]],
+        "sat": [["11:00", "18:00"]]
+      },
+      "time_off": []
+    }
+  ],
+  "services": [
+    { "id": "checkup", "name": "Check-up and cleaning", "minutes": 30, "price": 800, "buffer_minutes": 10, "about": "Routine exam with scaling and polishing" },
+    { "id": "tooth-pain", "name": "Tooth pain consultation", "minutes": 30, "price": 600, "buffer_minutes": 10, "about": "Examination and X-ray if needed", "providers": ["dr-khan", "dr-mehta"] },
+    { "id": "filling", "name": "Filling", "minutes": 45, "price": 1500, "buffer_minutes": 15, "providers": ["dr-mehta"] },
+    { "id": "root-canal", "name": "Root canal (first sitting)", "minutes": 60, "price": 4500, "buffer_minutes": 15, "providers": ["dr-khan"] },
+    { "id": "whitening", "name": "Teeth whitening", "minutes": 60, "price": 6000, "providers": ["dr-mehta"] }
+  ],
+  "faq": [
+    { "q": "Do you accept insurance?", "a": "We give an itemised bill for reimbursement. We don't do cashless claims." },
+    { "q": "How can I pay?", "a": "UPI, cards or cash at the clinic." },
+    { "q": "Is parking available?", "a": "Yes, free basement parking in Lakeview Plaza." }
+  ],
+  "safety": {
+    "no_medical_advice": true,
+    "escalations": [
+      {
+        "name": "emergency",
+        "keywords": ["can't breathe", "cannot breathe", "chest pain", "heavy bleeding", "won't stop bleeding", "face swelling", "swollen face", "unconscious", "jaw broken"],
+        "reply": "This sounds urgent. Please call 108 or go to the nearest emergency department now. For a dental emergency during clinic hours you can also call us on +91 80000 11111."
+      }
+    ]
+  },
+  "channels": { "whatsapp_phone_id": "" },
+  "theme": { "accent": "#0f766e" },
+  "notes_for_assistant": "For tooth pain, suggest the Tooth pain consultation (Dr. Khan first, Dr. Mehta if he is not available). Children under 12 should see Dr. Mehta."
+}

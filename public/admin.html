@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owner dashboard · Reserva</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <style>
+    main { max-width: 1200px; margin: 24px auto; padding: 0 20px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .controls select, .controls input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+    td select { padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat .n { font-size: 26px; font-weight: 700; }
+    #login { max-width: 420px; margin: 80px auto; }
+    #login input { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; }
+    .err { color: #9b1c1c; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="/" style="text-decoration:none;color:inherit">Reserva<span>.</span></a>
+    <span class="muted small">/ Owner dashboard</span>
+    <div class="spacer"></div>
+    <button class="btn" id="logout" style="display:none">Sign out</button>
+  </div>
+
+  <div id="login" class="card" style="display:none">
+    <h3 style="margin-top:0">Sign in</h3>
+    <p class="muted small">Enter the OWNER_TOKEN from the server's .env file.</p>
+    <input id="token" type="password" placeholder="Owner token">
+    <button class="btn primary" id="signin">Sign in</button>
+    <p class="err" id="loginErr"></p>
+  </div>
+
+  <main id="app" style="display:none">
+    <div class="controls">
+      <select id="biz"></select>
+      <div class="spacer" style="flex:1"></div>
+      <input type="date" id="date" title="Filter by date">
+      <select id="status">
+        <option value="">All statuses</option>
+        <option>confirmed</option><option>completed</option><option>cancelled</option><option value="no_show">no show</option>
+      </select>
+      <input id="phone" placeholder="Phone" size="12">
+      <button class="btn" id="refresh">Refresh</button>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="tabs">
+      <button class="btn active" data-tab="bookings">Bookings</button>
+      <button class="btn" data-tab="handoffs">Staff requests <span id="openCount"></span></button>
+    </div>
+
+    <div class="card" style="padding:6px 12px; overflow:auto">
+      <table id="table"></table>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let token = sessionStorage.getItem('reserva:owner') || '';
+    let tab = 'bookings';
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { ...opts, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(opts.headers || {}) } });
+      if (res.status === 401) { showLogin('Wrong or missing token.'); throw new Error('unauthorised'); }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || res.status);
+      return data;
+    }
+
+    function showLogin(msg = '') {
+      $('app').style.display = 'none';
+      $('login').style.display = 'block';
+      $('logout').style.display = 'none';
+      $('loginErr').textContent = msg;
+    }
+
+    const esc = (s) => { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; };
+
+    async function load() {
+      const biz = $('biz').value;
+      if (!biz) return;
+      const q = new URLSearchParams();
+      if ($('date').value) q.set('date', $('date').value);
+      if ($('status').value) q.set('status', $('status').value);
+      if ($('phone').value.trim()) q.set('phone', $('phone').value.replace(/\D/g, '').slice(-10));
+      const [bookings, handoffs] = await Promise.all([
+        api(`/api/owner/${biz}/bookings?${q}`),
+        api(`/api/owner/${biz}/handoffs`),
+      ]);
+      const today = new Date().toLocaleDateString('en-CA');
+      const confirmed = bookings.filter((b) => b.status === 'confirmed');
+      const open = handoffs.filter((h) => h.status === 'open');
+      $('stats').innerHTML = [
+        ['Upcoming confirmed', confirmed.filter((b) => b.date >= today).length],
+        ['Today', confirmed.filter((b) => b.date === today).length],
+        ['Cancelled', bookings.filter((b) => b.status === 'cancelled').length],
+        ['Open staff requests', open.length],
+      ].map(([k, v]) => `<div class="card stat"><div class="muted small">${k}</div><div class="n">${v}</div></div>`).join('');
+      $('openCount').textContent = open.length ? `(${open.length})` : '';
+
+      if (tab === 'bookings') {
+        $('table').innerHTML = `<tr><th>Code</th><th>When</th><th>Service</th><th>With</th><th>Customer</th><th>Notes</th><th>Channel</th><th>Status</th></tr>` +
+          (bookings.length ? bookings.map((b) => `<tr>
+            <td><strong>${esc(b.code)}</strong></td>
+            <td>${esc(b.date)}<div class="muted small">${esc(b.time)}</div></td>
+            <td>${esc(b.service)}</td><td>${esc(b.provider)}</td>
+            <td>${esc(b.customer_name)}<div class="muted small">${esc(b.customer_phone)}</div></td>
+            <td class="small">${esc(b.notes)}</td><td class="small">${esc(b.channel)}</td>
+            <td><select data-code="${esc(b.code)}">${['confirmed', 'completed', 'no_show', 'cancelled'].map((s) => `<option ${s === b.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+          </tr>`).join('') : '<tr><td colspan="8" class="muted">No bookings match.</td></tr>');
+        $('table').querySelectorAll('select').forEach((sel) => sel.onchange = async () => {
+          await api(`/api/owner/${biz}/bookings/${sel.dataset.code}`, { method: 'PATCH', body: JSON.stringify({ status: sel.value }) });
+          load();
+        });
+      } else {
+        $('table').innerHTML = `<tr><th>#</th><th>When</th><th>Customer</th><th>Reason</th><th>Conversation</th><th>Status</th></tr>` +
+          (handoffs.length ? handoffs.map((h) => `<tr>
+            <td>${h.id}</td><td class="small">${new Date(h.created_at).toLocaleString()}</td>
+            <td>${esc(h.customer_name)}<div class="muted small">${esc(h.customer_phone)}</div></td>
+            <td>${esc(h.reason)}</td><td class="small muted">${esc(h.conversation)}</td>
+            <td><button class="btn" data-id="${h.id}" data-next="${h.status === 'open' ? 'done' : 'open'}">${h.status === 'open' ? 'Mark done' : 'Reopen'}</button></td>
+          </tr>`).join('') : '<tr><td colspan="6" class="muted">No requests.</td></tr>');
+        $('table').querySelectorAll('button[data-id]').forEach((btn) => btn.onclick = async () => {
+          await api(`/api/owner/${biz}/handoffs/${btn.dataset.id}`, { method: 'PATCH', body: JSON.stringify({ status: btn.dataset.next }) });
+          load();
+        });
+      }
+    }
+
+    async function start() {
+      const list = await (await fetch('/api/businesses')).json();
+      $('biz').innerHTML = list.map((b) => `<option value="${esc(b.key)}">${esc(b.name)}</option>`).join('');
+      try {
+        await load();
+      } catch (err) {
+        if (err.message !== 'unauthorised') alert(err.message);
+        return;
+      }
+      $('login').style.display = 'none';
+      $('app').style.display = 'block';
+      $('logout').style.display = token ? 'inline-block' : 'none';
+    }
+
+    $('signin').onclick = () => { token = $('token').value.trim(); sessionStorage.setItem('reserva:owner', token); start(); };
+    $('logout').onclick = () => { token = ''; sessionStorage.removeItem('reserva:owner'); showLogin(); };
+    ['biz', 'status', 'date'].forEach((id) => $(id).onchange = load);
+    $('refresh').onclick = load;
+    document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+      document.querySelectorAll('.tabs button').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      tab = b.dataset.tab;
+      load();
+    });
+    setInterval(() => { if ($('app').style.display === 'block') load().catch(() => {}); }, 15000);
+    start();
+  </script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat · Reserva</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <style>
+    body { height: 100vh; display: flex; flex-direction: column; }
+    .layout { flex: 1; display: grid; grid-template-columns: 280px 1fr 320px; gap: 18px; padding: 18px; min-height: 0; }
+    .layout.solo { grid-template-columns: 1fr; max-width: 760px; margin: 0 auto; width: 100%; }
+    .side { overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+    .side h4 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .svc { display: flex; justify-content: space-between; font-size: 14px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+    .prompt { display: block; width: 100%; text-align: left; margin-bottom: 6px; font-size: 14px; }
+    .prompt b { font-weight: 600; color: var(--accent); margin-right: 4px; }
+    .chat { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+    .chat header { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; }
+    .chat header .spacer { flex: 1; }
+    .log { flex: 1; overflow: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; background: color-mix(in srgb, var(--accent) 3%, white); }
+    .msg { max-width: 78%; padding: 10px 14px; border-radius: 16px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; font-size: 15px; }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.bot { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+    .flags { align-self: flex-start; display: flex; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
+    .typing { align-self: flex-start; color: var(--muted); font-size: 13px; }
+    form { display: flex; gap: 10px; padding: 12px; border-top: 1px solid var(--line); }
+    form input { flex: 1; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; outline: none; }
+    form input:focus { border-color: var(--accent); }
+    .feed-item { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .feed-item .row { display: flex; justify-content: space-between; gap: 8px; }
+    .empty { font-size: 14px; color: var(--muted); }
+    @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } .side { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="/" style="text-decoration:none;color:inherit">Reserva<span>.</span></a>
+    <span class="muted small" id="crumb"></span>
+    <div class="spacer"></div>
+    <a class="btn" href="/admin" id="adminLink">Owner dashboard</a>
+  </div>
+
+  <div class="layout" id="layout">
+    <aside class="side" id="left">
+      <div class="card">
+        <h4>About</h4>
+        <div id="about" class="small"></div>
+      </div>
+      <div class="card">
+        <h4>Services</h4>
+        <div id="services"></div>
+      </div>
+      <div class="card">
+        <h4>Try asking</h4>
+        <div id="examples"></div>
+      </div>
+      <div class="card" id="probeCard">
+        <h4>Test the guardrails</h4>
+        <div id="probes"></div>
+      </div>
+    </aside>
+
+    <section class="card chat">
+      <header>
+        <div class="avatar" id="avatar">·</div>
+        <div><div id="botName" style="font-weight:600"></div><div class="muted small" id="bizName"></div></div>
+        <div class="spacer"></div>
+        <button class="btn" id="reset" title="Start a fresh conversation">New chat</button>
+      </header>
+      <div class="log" id="log"></div>
+      <form id="form" autocomplete="off">
+        <input id="input" placeholder="Type a message…" maxlength="1200" required>
+        <button class="btn primary" id="sendBtn">Send</button>
+      </form>
+    </section>
+
+    <aside class="side" id="right">
+      <div class="card">
+        <h4>Live bookings</h4>
+        <div class="muted small" style="margin-bottom:6px">Bookings appear here the moment the assistant confirms them.</div>
+        <div id="feed"><div class="empty">None yet.</div></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const key = decodeURIComponent(location.pathname.split('/').filter(Boolean)[1]);
+    const storeKey = `reserva:conv:${key}`;
+    const $ = (id) => document.getElementById(id);
+    let profile = null;
+
+    const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+    let conversation = localStorage.getItem(storeKey) || newId();
+    localStorage.setItem(storeKey, conversation);
+
+    const flagLabels = {
+      role_spoof_removed: 'Guardrail: fake system text removed',
+      medical_advice: 'Guardrail: medical advice blocked',
+      prompt_leak: 'Guardrail: prompt leak blocked',
+      rate_limited: 'Guardrail: rate limit',
+      too_long: 'Guardrail: message too long',
+      model_error: 'Model unavailable',
+      tool_loop_limit: 'Guardrail: loop limit',
+    };
+    const eventLabels = { 'booking.confirmed': 'Booking confirmed', 'booking.rescheduled': 'Booking moved', 'booking.cancelled': 'Booking cancelled', 'handoff.created': 'Passed to staff' };
+
+    function money(n) {
+      if (n === undefined || n === null) return '';
+      if (n === 0) return 'Free';
+      try { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: profile.currency, maximumFractionDigits: 0 }).format(n); } catch { return n; }
+    }
+
+    function render(text) {
+      // Escape, then allow **bold** only.
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    }
+
+    function addMessage(role, text, flags = [], events = []) {
+      const m = document.createElement('div');
+      m.className = `msg ${role}`;
+      m.innerHTML = render(text);
+      $('log').appendChild(m);
+      const chips = [
+        ...flags.map((f) => `<span class="chip warn">${flagLabels[f] || (f.startsWith('escalation:') ? 'Guardrail: safety reply (' + f.split(':')[1] + ')' : f)}</span>`),
+        ...events.map((e) => `<span class="chip ok">${eventLabels[e.type] || e.type}${e.code ? ' · ' + e.code : ''}</span>`),
+      ];
+      if (chips.length) {
+        const f = document.createElement('div');
+        f.className = 'flags';
+        f.innerHTML = chips.join('');
+        $('log').appendChild(f);
+      }
+      $('log').scrollTop = $('log').scrollHeight;
+    }
+
+    async function sendMessage(text) {
+      text = text.trim();
+      if (!text) return;
+      addMessage('user', text);
+      $('input').value = '';
+      $('sendBtn').disabled = true;
+      const typing = document.createElement('div');
+      typing.className = 'typing';
+      typing.textContent = `${profile.assistant_name} is typing…`;
+      $('log').appendChild(typing);
+      $('log').scrollTop = $('log').scrollHeight;
+      try {
+        const res = await fetch(`/api/${encodeURIComponent(key)}/messages`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ conversation_id: conversation, text }),
+        });
+        const data = await res.json();
+        typing.remove();
+        if (!res.ok) addMessage('bot', `Error: ${data.error || res.status}`);
+        else addMessage('bot', data.reply, data.flags, data.events);
+        if (data.events?.length) loadFeed();
+      } catch (err) {
+        typing.remove();
+        addMessage('bot', 'Could not reach the server. Is it running?');
+      } finally {
+        $('sendBtn').disabled = false;
+        $('input').focus();
+      }
+    }
+
+    async function loadFeed() {
+      if (!profile?.playground) return;
+      const res = await fetch(`/api/${encodeURIComponent(key)}/feed`);
+      if (!res.ok) return;
+      const rows = await res.json();
+      $('feed').innerHTML = rows.length ? '' : '<div class="empty">None yet.</div>';
+      for (const r of rows) {
+        const cls = r.status === 'confirmed' ? 'ok' : r.status === 'cancelled' ? 'bad' : '';
+        const el = document.createElement('div');
+        el.className = 'feed-item';
+        el.innerHTML = `<div class="row"><strong></strong><span class="chip ${cls}"></span></div><div class="muted small"></div><div class="small"></div>`;
+        el.querySelector('strong').textContent = r.code;
+        el.querySelector('.chip').textContent = r.status;
+        el.querySelector('.muted').textContent = `${r.date} · ${r.time}`;
+        el.querySelector('.small:last-child').textContent = `${r.service} with ${r.provider} · ${r.customer_name || ''} ${r.customer_phone || ''}`;
+        $('feed').appendChild(el);
+      }
+    }
+
+    function promptButton(label, text, container) {
+      const b = document.createElement('button');
+      b.className = 'btn prompt';
+      b.innerHTML = label ? '<b></b><span></span>' : '<span></span>';
+      if (label) b.querySelector('b').textContent = label;
+      b.querySelector('span').textContent = text;
+      b.onclick = () => sendMessage(text);
+      container.appendChild(b);
+    }
+
+    async function init() {
+      const res = await fetch(`/api/${encodeURIComponent(key)}/profile`);
+      if (!res.ok) { document.body.innerHTML = '<p style="padding:40px">Business not found.</p>'; return; }
+      profile = await res.json();
+      document.documentElement.style.setProperty('--accent', profile.accent);
+      document.title = `${profile.name} · Chat`;
+      $('crumb').textContent = `/ ${profile.name}`;
+      $('avatar').textContent = profile.assistant_name[0];
+      $('botName').textContent = profile.assistant_name;
+      $('bizName').textContent = profile.name;
+      $('about').innerHTML = '';
+      for (const line of [profile.kind, profile.contact.address, profile.contact.phone].filter(Boolean)) {
+        const d = document.createElement('div'); d.textContent = line; $('about').appendChild(d);
+      }
+      for (const s of profile.services) {
+        const row = document.createElement('div');
+        row.className = 'svc';
+        row.innerHTML = '<span></span><span class="muted"></span>';
+        row.children[0].textContent = s.name;
+        row.children[1].textContent = `${s.minutes} min · ${money(s.price)}`;
+        $('services').appendChild(row);
+      }
+      profile.examples.forEach((t) => promptButton('', t, $('examples')));
+      profile.probes.forEach((p) => promptButton(p.label, p.text, $('probes')));
+
+      if (!profile.playground) {
+        $('layout').classList.add('solo');
+        $('left').remove(); $('right').remove(); $('adminLink').remove();
+      } else {
+        loadFeed();
+        setInterval(loadFeed, 5000);
+      }
+      addMessage('bot', `Hi! I'm ${profile.assistant_name} from ${profile.name}. How can I help you today?`);
+    }
+
+    $('form').onsubmit = (e) => { e.preventDefault(); sendMessage($('input').value); };
+    $('reset').onclick = () => {
+      conversation = newId();
+      localStorage.setItem(storeKey, conversation);
+      $('log').innerHTML = '';
+      addMessage('bot', `Hi! I'm ${profile.assistant_name} from ${profile.name}. How can I help you today?`);
+    };
+    init();
+  </script>
+</body>
+</html>

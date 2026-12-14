@@ -1,0 +1,62 @@
+{
+  "key": "lotus-yoga",
+  "name": "Lotus Yoga Studio",
+  "kind": "yoga studio",
+  "assistant_name": "Tara",
+  "timezone": "Asia/Kolkata",
+  "currency": "INR",
+  "contact": {
+    "phone": "+91 80000 33333",
+    "address": "Terrace, Green Leaf Society, Baner, Pune"
+  },
+  "words": { "provider": "class", "customer": "student", "booking": "class booking" },
+  "booking": {
+    "slot_step_minutes": 60,
+    "min_notice_minutes": 30,
+    "max_days_ahead": 7,
+    "cancel_policy": "Free cancellation up to 2 hours before class."
+  },
+  "closed_dates": [],
+  "providers": [
+    {
+      "id": "morning-flow",
+      "name": "Morning Flow (with Neha)",
+      "about": "All levels, 12 mats",
+      "capacity": 12,
+      "hours": {
+        "mon": [["06:30", "07:30"]], "tue": [["06:30", "07:30"]], "wed": [["06:30", "07:30"]],
+        "thu": [["06:30", "07:30"]], "fri": [["06:30", "07:30"]], "sat": [["07:00", "08:00"]]
+      }
+    },
+    {
+      "id": "evening-power",
+      "name": "Evening Power Yoga (with Rohit)",
+      "about": "Intermediate, 10 mats",
+      "capacity": 10,
+      "hours": {
+        "mon": [["18:30", "19:30"]], "wed": [["18:30", "19:30"]], "fri": [["18:30", "19:30"]]
+      }
+    },
+    {
+      "id": "private",
+      "name": "Private session (with Neha)",
+      "about": "One to one",
+      "hours": {
+        "tue": [["10:00", "13:00"]], "thu": [["10:00", "13:00"]], "sat": [["10:00", "13:00"]]
+      }
+    }
+  ],
+  "services": [
+    { "id": "drop-in", "name": "Drop-in group class", "minutes": 60, "price": 400, "providers": ["morning-flow", "evening-power"] },
+    { "id": "trial", "name": "First class free trial", "minutes": 60, "price": 0, "providers": ["morning-flow"] },
+    { "id": "private-session", "name": "Private one-to-one session", "minutes": 60, "price": 1500, "providers": ["private"] }
+  ],
+  "faq": [
+    { "q": "Do I need my own mat?", "a": "Mats are provided. Bring a towel and water." },
+    { "q": "Do you have monthly passes?", "a": "Yes, 12 classes for Rs 3,600. Ask at the front desk; passes are sold in person." }
+  ],
+  "safety": { "no_medical_advice": true, "escalations": [] },
+  "channels": { "whatsapp_phone_id": "" },
+  "theme": { "accent": "#7c3aed" },
+  "notes_for_assistant": "The free trial is only for people who have never attended before. If someone mentions an injury or pregnancy, suggest a private session and recommend they check with their doctor first."
+}

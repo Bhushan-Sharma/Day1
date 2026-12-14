@@ -1,0 +1,65 @@
+{
+  "key": "urban-fade",
+  "name": "Urban Fade Barbers",
+  "kind": "barber shop",
+  "assistant_name": "Kabir",
+  "timezone": "Asia/Kolkata",
+  "currency": "INR",
+  "contact": {
+    "phone": "+91 80000 22222",
+    "address": "Shop 4, Koregaon Park Lane 6, Pune"
+  },
+  "words": { "provider": "barber", "customer": "client", "booking": "slot" },
+  "booking": {
+    "slot_step_minutes": 15,
+    "min_notice_minutes": 30,
+    "max_days_ahead": 14,
+    "cancel_policy": "Running more than 10 minutes late may mean we have to move you to the next free slot."
+  },
+  "closed_dates": [],
+  "providers": [
+    {
+      "id": "arjun",
+      "name": "Arjun",
+      "about": "Fades and modern cuts",
+      "hours": {
+        "tue": [["10:00", "20:00"]], "wed": [["10:00", "20:00"]], "thu": [["10:00", "20:00"]],
+        "fri": [["10:00", "21:00"]], "sat": [["09:00", "21:00"]], "sun": [["09:00", "18:00"]]
+      }
+    },
+    {
+      "id": "sameer",
+      "name": "Sameer",
+      "about": "Beards, hot towel shaves, classic cuts",
+      "hours": {
+        "tue": [["12:00", "21:00"]], "thu": [["12:00", "21:00"]],
+        "fri": [["12:00", "21:00"]], "sat": [["10:00", "21:00"]], "sun": [["10:00", "18:00"]]
+      }
+    },
+    {
+      "id": "leo",
+      "name": "Leo",
+      "about": "Kids cuts and colour",
+      "hours": {
+        "wed": [["11:00", "19:00"]], "sat": [["09:00", "17:00"]], "sun": [["09:00", "17:00"]]
+      }
+    }
+  ],
+  "services": [
+    { "id": "haircut", "name": "Haircut", "minutes": 30, "price": 350 },
+    { "id": "skin-fade", "name": "Skin fade", "minutes": 45, "price": 500, "providers": ["arjun", "leo"] },
+    { "id": "beard", "name": "Beard trim and shape", "minutes": 20, "price": 200 },
+    { "id": "hot-towel", "name": "Hot towel shave", "minutes": 30, "price": 400, "providers": ["sameer"] },
+    { "id": "cut-beard", "name": "Haircut + beard combo", "minutes": 45, "price": 500 },
+    { "id": "kids", "name": "Kids cut (under 12)", "minutes": 20, "price": 250, "providers": ["leo", "arjun"] },
+    { "id": "colour", "name": "Hair colour", "minutes": 60, "price": 1200, "buffer_minutes": 10, "providers": ["leo"] }
+  ],
+  "faq": [
+    { "q": "Do you take walk-ins?", "a": "Yes if a chair is free, but booked clients go first." },
+    { "q": "Are you open on Monday?", "a": "No, we're closed every Monday." }
+  ],
+  "safety": { "no_medical_advice": false, "escalations": [] },
+  "channels": { "whatsapp_phone_id": "" },
+  "theme": { "accent": "#b45309" },
+  "notes_for_assistant": "Keep it friendly and casual. If someone isn't sure what they want, a Haircut is the safe default."
+}
