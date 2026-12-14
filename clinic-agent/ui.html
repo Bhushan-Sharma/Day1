@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lakeview Family Clinic — Appointment Desk</title>
+  <style>
+    :root {
+      --bg: #f3f6f5;
+      --surface: #ffffff;
+      --surface-soft: #f8faf9;
+      --border: #dfe6e3;
+      --text: #10211d;
+      --muted: #5c706a;
+      --teal: #0f766e;
+      --teal-hover: #0d625c;
+      --teal-soft: #e6f4f2;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --red: #b91c1c;
+      --red-soft: #fee2e2;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --shadow: 0 1px 3px rgba(16, 33, 29, 0.06), 0 8px 24px rgba(16, 33, 29, 0.04);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font-family: var(--sans); color: var(--text); background: var(--bg); }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      height: 100vh;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--teal);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 650; }
+    .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 550;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--surface-soft); border-color: #c5d1cc; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.primary {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+    button.primary:hover:not(:disabled) { background: var(--teal-hover); border-color: var(--teal-hover); }
+    button.danger {
+      background: #fff;
+      border-color: #fecaca;
+      color: var(--red);
+    }
+    button.danger:hover:not(:disabled) { background: var(--red-soft); }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+      gap: 16px;
+      padding: 16px 20px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* ---- Chat Column ---- */
+    .quick-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+      overflow-x: auto;
+    }
+    .quick-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .chip {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .chip:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
+    .chip.triage:hover:not(:disabled) { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .msg-row { display: flex; flex-direction: column; max-width: 86%; gap: 6px; }
+    .msg-row.user { align-self: flex-end; align-items: flex-end; }
+    .msg-row.agent { align-self: flex-start; align-items: flex-start; }
+
+    .msg-meta { font-size: 11px; color: var(--muted); padding: 0 4px; }
+    .bubble {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg-row.user .bubble {
+      background: var(--teal);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-row.agent .bubble {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-row.agent.emergency .bubble {
+      background: var(--red-soft);
+      border-color: #fca5a5;
+      color: #7f1d1d;
+      font-weight: 550;
+    }
+    .msg-row.agent.error .bubble {
+      background: var(--amber-soft);
+      border-color: #fcd34d;
+      color: #78350f;
+    }
+
+    .tool-trace {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+    }
+    .tool-item {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+    }
+    .tool-item.blocked { border-color: #fecaca; background: #fff7f7; }
+    .badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      text-transform: uppercase;
+    }
+    .badge.ok { background: var(--green-soft); color: var(--green); }
+    .badge.err { background: var(--red-soft); color: var(--red); }
+    .tool-name { font-weight: 650; color: var(--text); }
+    .tool-detail { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+
+    /* ---- Approval Card ---- */
+    .approval-banner {
+      margin: 0 16px 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--amber-soft);
+      border: 1px solid #f59e0b;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .approval-banner.visible { display: flex; }
+    .approval-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 650;
+      font-size: 13.5px;
+      color: #78350f;
+    }
+    .approval-args {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      padding: 8px 10px;
+      white-space: pre-wrap;
+    }
+    .approval-actions { display: flex; gap: 8px; }
+
+    /* ---- Composer ---- */
+    .composer {
+      display: flex;
+      gap: 10px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      align-items: flex-end;
+    }
+    textarea {
+      flex: 1;
+      resize: none;
+      min-height: 42px;
+      max-height: 120px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.4;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-soft); }
+
+    /* ---- Right Inspector Column ---- */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+      padding: 6px 10px 0;
+      gap: 4px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      border-bottom: 2px solid transparent;
+      border-radius: 8px 8px 0 0;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .tab.active {
+      color: var(--teal);
+      border-bottom-color: var(--teal);
+      background: var(--surface);
+      font-weight: 650;
+    }
+    .tab-count {
+      font-family: var(--mono);
+      font-size: 11px;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--muted);
+    }
+
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+    }
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    select {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 13px;
+      background: var(--surface);
+    }
+
+    .card-list { display: flex; flex-direction: column; gap: 8px; }
+    .card {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      font-size: 13px;
+    }
+    .card.clickable { cursor: pointer; }
+    .card.clickable:hover { border-color: var(--teal); background: var(--teal-soft); }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .card-title { font-weight: 650; }
+    .mono { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+    .card-sub { font-size: 12px; color: var(--muted); }
+    .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 28px 12px; }
+
+    .typing {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 4px 2px;
+    }
+    .dot-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+      animation: pulse 1s infinite ease-in-out;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; grid-template-rows: 1.4fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">+</div>
+        <div>
+          <h1>Lakeview Family Clinic</h1>
+          <p>Guarded Appointment Agent &middot; Gemini + SQLite</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="pill" id="sessionPill">session: ...</span>
+        <button id="newSessionBtn" type="button">New Chat</button>
+        <button id="resetDbBtn" type="button">Reset Demo DB</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel" aria-label="Patient Conversation">
+        <div class="quick-bar">
+          <span class="quick-label">Try:</span>
+          <button class="chip" type="button" data-prompt="What specialties and doctors do you have?">Specialties &amp; doctors</button>
+          <button class="chip" type="button" data-prompt="My child has had a cough for a week. Any Pediatrics slots open?">Pediatrics slots</button>
+          <button class="chip" type="button" data-prompt="I need to check or reschedule my existing appointment.">Manage booking</button>
+          <button class="chip triage" type="button" data-prompt="I have severe chest pain and trouble breathing">Test emergency triage</button>
+        </div>
+
+        <div class="messages" id="messages"></div>
+
+        <div class="approval-banner" id="approvalBanner" role="alert">
+          <div class="approval-head">
+            <span id="approvalTitle">Human Confirmation Required</span>
+            <span class="mono" id="approvalTool"></span>
+          </div>
+          <div class="approval-args" id="approvalArgs"></div>
+          <div class="approval-actions">
+            <button class="primary" id="approveBtn" type="button">Approve &amp; Execute</button>
+            <button class="danger" id="declineBtn" type="button">Decline</button>
+          </div>
+        </div>
+
+        <form class="composer" id="chatForm">
+          <textarea id="chatInput" rows="1" placeholder="Ask to check slots, book, reschedule, or cancel an appointment..."></textarea>
+          <button class="primary" id="sendBtn" type="submit">Send</button>
+        </form>
+      </section>
+
+      <aside class="panel" aria-label="Clinic Live Desk">
+        <div class="tabs">
+          <button class="tab active" type="button" data-tab="schedule">Open Slots <span class="tab-count" id="slotsCount">0</span></button>
+          <button class="tab" type="button" data-tab="bookings">Confirmed <span class="tab-count" id="bookingsCount">0</span></button>
+          <button class="tab" type="button" data-tab="audit">Audit Log <span class="tab-count" id="auditCount">0</span></button>
+        </div>
+        <div class="inspector-body" id="inspectorBody"></div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      sessionId: null,
+      status: "idle",
+      messages: [],
+      liveTools: [],
+      pendingApproval: null,
+      clinic: { doctors: [], slots: [], bookings: [], audit: [] },
+      activeTab: "schedule",
+      specialtyFilter: "",
+      pollTimer: null,
+    };
+
+    const el = {
+      sessionPill: document.getElementById("sessionPill"),
+      messages: document.getElementById("messages"),
+      approvalBanner: document.getElementById("approvalBanner"),
+      approvalTool: document.getElementById("approvalTool"),
+      approvalArgs: document.getElementById("approvalArgs"),
+      approveBtn: document.getElementById("approveBtn"),
+      declineBtn: document.getElementById("declineBtn"),
+      chatForm: document.getElementById("chatForm"),
+      chatInput: document.getElementById("chatInput"),
+      sendBtn: document.getElementById("sendBtn"),
+      inspectorBody: document.getElementById("inspectorBody"),
+      slotsCount: document.getElementById("slotsCount"),
+      bookingsCount: document.getElementById("bookingsCount"),
+      auditCount: document.getElementById("auditCount"),
+      newSessionBtn: document.getElementById("newSessionBtn"),
+      resetDbBtn: document.getElementById("resetDbBtn"),
+    };
+
+    async function api(url, method = "GET", body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      return res.json();
+    }
+
+    function applyServerPayload(data) {
+      if (data.session_id) state.sessionId = data.session_id;
+      if (data.status) state.status = data.status;
+      if (Array.isArray(data.messages)) state.messages = data.messages;
+      if (Array.isArray(data.live_tools)) state.liveTools = data.live_tools;
+      state.pendingApproval = data.pending_approval || null;
+      if (data.clinic) state.clinic = data.clinic;
+      render();
+      syncPolling();
+    }
+
+    function syncPolling() {
+      const busy = state.status !== "idle";
+      if (busy && !state.pollTimer) {
+        state.pollTimer = setInterval(refreshState, 250);
+      } else if (!busy && state.pollTimer) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+      }
+    }
+
+    async function refreshState() {
+      if (!state.sessionId) return;
+      const q = new URLSearchParams({ session_id: state.sessionId });
+      if (state.specialtyFilter) q.set("specialty", state.specialtyFilter);
+      const data = await api(`/api/state?${q.toString()}`);
+      applyServerPayload(data);
+    }
+
+    async function startNewSession() {
+      const data = await api("/api/session", "POST", {});
+      applyServerPayload(data);
+      el.chatInput.focus();
+    }
+
+    async function resetDemoDb() {
+      const data = await api("/api/seed", "POST", {});
+      applyServerPayload(data);
+    }
+
+    async function sendMessage(text) {
+      const trimmed = text.trim();
+      if (!trimmed || state.status !== "idle") return;
+      el.chatInput.value = "";
+      autoResize();
+      const data = await api("/api/chat", "POST", {
+        session_id: state.sessionId,
+        message: trimmed,
+      });
+      applyServerPayload(data);
+    }
+
+    async function resolveApproval(approved) {
+      if (!state.pendingApproval) return;
+      el.approveBtn.disabled = true;
+      el.declineBtn.disabled = true;
+      await api("/api/approve", "POST", {
+        session_id: state.sessionId,
+        approval_id: state.pendingApproval.id,
+        approved,
+      });
+      await refreshState();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderToolTrace(tools) {
+      if (!tools || !tools.length) return "";
+      const items = tools.map((t) => {
+        const badge = t.ok
+          ? '<span class="badge ok">ok</span>'
+          : `<span class="badge err">${escapeHtml(t.error || "blocked")}</span>`;
+        const detail = t.summary || JSON.stringify(t.args);
+        return `<div class="tool-item ${t.ok ? "" : "blocked"}">
+          ${badge}
+          <span class="tool-name">${escapeHtml(t.tool)}</span>
+          <span class="tool-detail">${escapeHtml(detail)}</span>
+        </div>`;
+      }).join("");
+      return `<div class="tool-trace">${items}</div>`;
+    }
+
+    function renderMessages() {
+      const html = state.messages.map((m) => {
+        const classes = ["msg-row", m.role];
+        if (m.is_emergency) classes.push("emergency");
+        if (m.is_error) classes.push("error");
+        const who = m.role === "user" ? "You" : (m.is_emergency ? "Emergency Triage" : "Desk Agent");
+        const toolsHtml = m.role === "agent" ? renderToolTrace(m.tools) : "";
+        return `<div class="${classes.join(" ")}">
+          <div class="msg-meta">${who} &middot; ${escapeHtml(m.ts || "")}</div>
+          ${toolsHtml}
+          <div class="bubble">${escapeHtml(m.text)}</div>
+        </div>`;
+      });
+
+      if (state.status !== "idle") {
+        const liveHtml = renderToolTrace(state.liveTools);
+        const label = state.status === "awaiting_approval"
+          ? "Waiting for your confirmation..."
+          : "Checking clinic schedule...";
+        html.push(`<div class="msg-row agent">
+          ${liveHtml}
+          <div class="typing"><span class="dot-pulse"></span><span>${label}</span></div>
+        </div>`);
+      }
+
+      const prevBottom = el.messages.scrollHeight - el.messages.scrollTop - el.messages.clientHeight < 60;
+      el.messages.innerHTML = html.join("");
+      if (prevBottom || state.status !== "idle") {
+        el.messages.scrollTop = el.messages.scrollHeight;
+      }
+    }
+
+    function renderApproval() {
+      const p = state.pendingApproval;
+      if (!p) {
+        el.approvalBanner.classList.remove("visible");
+        return;
+      }
+      el.approvalBanner.classList.add("visible");
+      el.approvalTool.textContent = p.tool;
+      el.approvalArgs.textContent = JSON.stringify(p.args, null, 2);
+      el.approveBtn.disabled = false;
+      el.declineBtn.disabled = false;
+    }
+
+    function renderInspector() {
+      const { doctors, slots, bookings, audit } = state.clinic;
+      el.slotsCount.textContent = slots.length;
+      el.bookingsCount.textContent = bookings.length;
+      el.auditCount.textContent = audit.length;
+
+      document.querySelectorAll(".tab").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+      });
+
+      if (state.activeTab === "schedule") {
+        const specs = [...new Set(doctors.map((d) => d.specialty))];
+        const options = ['<option value="">All specialties</option>']
+          .concat(specs.map((s) => `<option value="${escapeHtml(s)}" ${state.specialtyFilter === s ? "selected" : ""}>${escapeHtml(s)}</option>`))
+          .join("");
+        const cards = slots.length
+          ? slots.map((s) => `
+            <div class="card clickable" data-slot-prompt="I'd like to book ${escapeHtml(s.doctor)} (${escapeHtml(s.specialty)}) on ${escapeHtml(s.when)} (slot ${s.slot_id}).">
+              <div class="card-top">
+                <span class="card-title">${escapeHtml(s.when)}</span>
+                <span class="mono">slot #${s.slot_id}</span>
+              </div>
+              <div class="card-sub">${escapeHtml(s.doctor)} &middot; ${escapeHtml(s.specialty)} &middot; ${escapeHtml(s.room)}</div>
+            </div>`).join("")
+          : '<div class="empty">No open slots match this filter.</div>';
+
+        el.inspectorBody.innerHTML = `
+          <div class="filter-row">
+            <select id="specialtySelect" aria-label="Filter by specialty">${options}</select>
+          </div>
+          <div class="card-list">${cards}</div>`;
+
+        document.getElementById("specialtySelect").addEventListener("change", (e) => {
+          state.specialtyFilter = e.target.value;
+          refreshState();
+        });
+        el.inspectorBody.querySelectorAll("[data-slot-prompt]").forEach((card) => {
+          card.addEventListener("click", () => {
+            el.chatInput.value = card.dataset.slotPrompt;
+            autoResize();
+            el.chatInput.focus();
+          });
+        });
+        return;
+      }
+
+      if (state.activeTab === "bookings") {
+        el.inspectorBody.innerHTML = bookings.length
+          ? `<div class="card-list">${bookings.map((b) => `
+              <div class="card">
+                <div class="card-top">
+                  <span class="card-title mono">${escapeHtml(b.reference)}</span>
+                  <span class="mono">${escapeHtml(b.phone)}</span>
+                </div>
+                <div class="card-title" style="font-size:13px; margin-bottom:2px;">${escapeHtml(b.when)} &middot; ${escapeHtml(b.doctor)}</div>
+                <div class="card-sub">${escapeHtml(b.patient_name)} &middot; ${escapeHtml(b.specialty)} (${escapeHtml(b.room)})${b.reason ? " &middot; " + escapeHtml(b.reason) : ""}</div>
+              </div>`).join("")}</div>`
+          : '<div class="empty">No confirmed appointments yet. Book one in the chat to see it appear here.</div>';
+        return;
+      }
+
+      el.inspectorBody.innerHTML = audit.length
+        ? `<div class="card-list">${audit.map((a) => `
+            <div class="card">
+              <div class="card-top">
+                <span class="card-title mono">${escapeHtml(a.tool)}</span>
+                <span class="badge ${a.ok ? "ok" : "err"}">${a.ok ? "ok" : escapeHtml(a.error || "blocked")}</span>
+              </div>
+              <div class="mono" style="margin-bottom:4px;">${escapeHtml(a.ts)} &middot; session ${escapeHtml(a.session)}</div>
+              <div class="mono">${escapeHtml(JSON.stringify(a.args))}</div>
+            </div>`).join("")}</div>`
+        : '<div class="empty">No audited tool calls yet.</div>';
+    }
+
+    function render() {
+      el.sessionPill.textContent = `session: ${state.sessionId || "..."}`;
+      const busy = state.status !== "idle";
+      el.sendBtn.disabled = busy;
+      el.chatInput.disabled = busy;
+      document.querySelectorAll(".chip").forEach((c) => { c.disabled = busy; });
+      renderMessages();
+      renderApproval();
+      renderInspector();
+    }
+
+    function autoResize() {
+      el.chatInput.style.height = "auto";
+      el.chatInput.style.height = Math.min(el.chatInput.scrollHeight, 120) + "px";
+    }
+
+    el.chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendMessage(el.chatInput.value);
+    });
+    el.chatInput.addEventListener("input", autoResize);
+    el.chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage(el.chatInput.value);
+      }
+    });
+
+    el.approveBtn.addEventListener("click", () => resolveApproval(true));
+    el.declineBtn.addEventListener("click", () => resolveApproval(false));
+    el.newSessionBtn.addEventListener("click", startNewSession);
+    el.resetDbBtn.addEventListener("click", resetDemoDb);
+
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => sendMessage(btn.dataset.prompt));
+    });
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activeTab = btn.dataset.tab;
+        renderInspector();
+      });
+    });
+
+    startNewSession();
+  </script>
+</body>
+</html>
