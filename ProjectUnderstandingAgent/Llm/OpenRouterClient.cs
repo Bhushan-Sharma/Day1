@@ -6,17 +6,22 @@ using System.Text.Json.Nodes;
 namespace ProjectUnderstandingAgent.Llm;
 
 /// <summary>
-/// Minimal client for OpenRouter's OpenAI-compatible Chat Completions API (with tool calling).
+/// Minimal client for any OpenAI-compatible Chat Completions API with tool calling
+/// (OpenRouter or OpenAI - only the endpoint differs).
 /// </summary>
 public sealed class OpenRouterClient
 {
-    private const string Endpoint = "https://openrouter.ai/api/v1/chat/completions";
+    public const string OpenRouterEndpoint = "https://openrouter.ai/api/v1/chat/completions";
+    public const string OpenAIEndpoint = "https://api.openai.com/v1/chat/completions";
+
+    private readonly string Endpoint;
     private readonly HttpClient _http;
     private readonly string _model;
 
-    public OpenRouterClient(string apiKey, string model)
+    public OpenRouterClient(string apiKey, string model, string endpoint = OpenRouterEndpoint)
     {
         _model = model;
+        Endpoint = endpoint;
         _http = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
         _http.DefaultRequestHeaders.Add("X-Title", "ProjectUnderstandingAgent");
@@ -46,7 +51,7 @@ public sealed class OpenRouterClient
             if (retryable && attempt < 4)
             {
                 var wait = TimeSpan.FromSeconds(5 * attempt);
-                Console.WriteLine($"  [llm] {(int)response.StatusCode} from OpenRouter, retrying in {wait.TotalSeconds}s...");
+                Console.WriteLine($"  [llm] {(int)response.StatusCode} from LLM API, retrying in {wait.TotalSeconds}s...");
                 await Task.Delay(wait, ct);
                 continue;
             }

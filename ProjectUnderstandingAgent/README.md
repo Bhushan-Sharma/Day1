@@ -43,6 +43,19 @@ An agentic AI that explores any codebase on its own and explains it: what the pr
 
 ## Run it
 
+**Using OpenAI (paid).** In cmd:
+
+```
+set OPENAI_API_KEY=sk-proj-...
+rem optional, default is gpt-4.1-mini
+set OPENAI_MODEL=gpt-4.1-mini
+dotnet run --project ProjectUnderstandingAgent -- "D:\Projects\SomeProject"
+```
+
+If `OPENAI_API_KEY` is set, the agent uses OpenAI. Otherwise it uses OpenRouter, as shown below.
+
+**Using OpenRouter (free models):**
+
 1. Get a free API key at https://openrouter.ai/keys.
 2. In PowerShell:
 

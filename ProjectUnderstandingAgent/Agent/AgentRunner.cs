@@ -74,7 +74,6 @@ public sealed class AgentRunner
                 {
                     ["role"] = "tool",
                     ["tool_call_id"] = id,
-                    ["name"] = name,
                     ["content"] = result,
                 });
             }
