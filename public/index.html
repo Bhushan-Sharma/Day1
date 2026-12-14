@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Appointment Assistant</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f3f4f6; display: flex; justify-content: center; }
+    .chat { width: 100%; max-width: 560px; height: 100vh; display: flex; flex-direction: column; background: #fff; }
+    header { padding: 16px; font-weight: 600; border-bottom: 1px solid #e5e7eb; }
+    #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; line-height: 1.4; }
+    .user { align-self: flex-end; background: #2563eb; color: #fff; }
+    .bot { align-self: flex-start; background: #f1f5f9; color: #111827; }
+    .bot.error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .bot.error::before { content: "⚠️ "; }
+    form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #e5e7eb; }
+    input { flex: 1; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 15px; }
+    button { padding: 10px 16px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; font-size: 15px; cursor: pointer; }
+    button:disabled { opacity: .5; }
+    .options { display: flex; flex-wrap: wrap; gap: 6px; align-self: flex-start; max-width: 90%; }
+    .options button { background: #fff; color: #2563eb; border: 1px solid #2563eb; padding: 6px 12px; font-size: 14px; border-radius: 999px; }
+    .options button:hover { background: #eff6ff; }
+  </style>
+</head>
+<body>
+  <div class="chat">
+    <header>📅 Appointment Assistant</header>
+    <div id="log"></div>
+    <form id="form">
+      <input id="input" placeholder="e.g. Book a consultation tomorrow at 3pm" autocomplete="off" autofocus />
+      <button id="send">Send</button>
+    </form>
+  </div>
+  <script>
+    let sessionId = null;
+    const log = document.getElementById("log");
+    const input = document.getElementById("input");
+    const send = document.getElementById("send");
+
+    function add(text, cls) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      return div;
+    }
+
+    const form = document.getElementById("form");
+
+    function showOptions(options) {
+      document.querySelectorAll(".options").forEach((el) => el.remove());
+      const hasOptions = options && options.length > 0;
+      // Buttons to pick from → hide the text box. Info to type → show it.
+      form.style.display = hasOptions ? "none" : "flex";
+      if (!hasOptions) { input.focus(); return; }
+      const box = document.createElement("div");
+      box.className = "options";
+      for (const opt of options) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = opt;
+        b.onclick = () => sendMessage(opt);
+        box.appendChild(b);
+      }
+      log.appendChild(box);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    const FRIENDLY_OFFLINE = "Hmm, I couldn't connect. Please check your internet and try again.";
+
+    // A friendly message with a "Try again" button that re-sends the same message.
+    function showProblem(bubble, text, message) {
+      bubble.textContent = text;
+      bubble.classList.add("error");
+      document.querySelectorAll(".options").forEach((el) => el.remove());
+      form.style.display = "flex";
+      const box = document.createElement("div");
+      box.className = "options";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "Try again";
+      b.onclick = () => { bubble.remove(); sendMessage(message, { retry: true }); };
+      box.appendChild(b);
+      log.appendChild(box);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function sendMessage(message, { retry = false } = {}) {
+      document.querySelectorAll(".options").forEach((el) => el.remove());
+      form.style.display = "none"; // hidden while waiting for the reply
+      if (!retry) add(message, "user");
+      input.value = "";
+      send.disabled = true;
+      const typing = add("…", "bot");
+      try {
+        // Works when served by the Node server, or when the file is opened directly.
+        const API = location.protocol === "file:" ? "http://localhost:3000/api/chat" : "/api/chat";
+        const res = await fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message, sessionId }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data.sessionId) sessionId = data.sessionId;
+        if (data.reply) {
+          typing.textContent = data.reply;
+          if (data.isError) typing.classList.add("error"); // e.g. the calendar couldn't be reached
+          showOptions(data.options);
+        } else {
+          showProblem(typing, data.error || "Sorry, something went wrong. Please try again.", message);
+        }
+      } catch (err) {
+        console.error(err); // details for developers in the browser console only
+        showProblem(typing, FRIENDLY_OFFLINE, message);
+      }
+      send.disabled = false;
+    }
+
+    document.getElementById("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      if (message) sendMessage(message);
+    });
+
+    // Opening question, with the main actions as buttons
+    add("Hi! 👋 What would you like to do?", "bot");
+    showOptions(["Book an appointment", "View my appointments", "Cancel an appointment"]);
+  </script>
+</body>
+</html>
