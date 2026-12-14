@@ -1,0 +1,96 @@
+{
+  "domain": "clinic",
+  "name": "Clinic appointment booking",
+  "version": "1.0",
+  "description": "Book a clinic appointment: understand request -> service -> patient -> doctors -> date/time -> slots -> confirm -> book -> validate -> confirmation.",
+  "slots": {
+    "service": {
+      "from_intent": "service", "validator": "service",
+      "label": "the type of appointment",
+      "prompt": "What type of appointment would you like? We offer dental cleaning, dental checkup, general consultation, eye exam and skin consultation.",
+      "invalidates": ["doctors", "available_slots", "selected_slot"]
+    },
+    "patient_name": {
+      "from_intent": "full_name", "validator": "name",
+      "label": "the patient's full name",
+      "prompt": "May I have the patient's full name?",
+      "invalidates": ["patient"]
+    },
+    "patient_phone": {
+      "from_intent": "phone", "validator": "phone",
+      "label": "a contact phone number",
+      "prompt": "What's a good phone number for the patient?",
+      "invalidates": ["patient"]
+    },
+    "date": {
+      "from_intent": "date", "validator": "date",
+      "label": "the date",
+      "prompt": "Which date would you prefer?",
+      "invalidates": ["available_slots", "selected_slot"]
+    },
+    "time_preference": {
+      "from_intent": "time_preference", "validator": "time",
+      "label": "the time of day",
+      "prompt": "What time would you prefer — morning, afternoon, or a specific time?",
+      "invalidates": ["selected_slot"]
+    },
+    "doctor_name": {
+      "from_intent": "doctor_name", "validator": "text", "optional": true,
+      "label": "a preferred doctor",
+      "prompt": "Do you have a preferred doctor?",
+      "invalidates": ["selected_slot"]
+    }
+  },
+  "steps": [
+    {"id": "understand_request", "type": "understand",
+     "description": "Intent + entities are extracted by the intent node (LLM, structured output)."},
+    {"id": "identify_service", "type": "collect", "slots": ["service"],
+     "description": "Identify the required service."},
+    {"id": "collect_patient_details", "type": "collect", "slots": ["patient_name", "patient_phone"],
+     "skip_if_result": "patient",
+     "description": "Collect patient details unless the application context already identifies the patient."},
+    {"id": "resolve_patient", "type": "tool", "tool": "get_patient_details",
+     "args": {"phone": "$slots.patient_phone"}, "store": "patient", "extract": "patient",
+     "skip_if_result": "patient",
+     "on_not_found": {"tool": "register_patient",
+                      "args": {"name": "$slots.patient_name", "phone": "$slots.patient_phone"},
+                      "extract": "patient"},
+     "description": "Look the patient up by phone; register them if new."},
+    {"id": "find_doctors", "type": "tool", "tool": "get_available_doctors",
+     "args": {"service": "$slots.service"}, "store": "doctors", "extract": "doctors",
+     "description": "Find doctors who provide the service."},
+    {"id": "collect_date", "type": "collect", "slots": ["date"]},
+    {"id": "collect_time", "type": "collect", "slots": ["time_preference"]},
+    {"id": "find_slots", "type": "tool", "tool": "get_available_slots",
+     "args": {"service": "$slots.service", "date": "$slots.date", "days_ahead": 7},
+     "store": "available_slots", "extract": "slots",
+     "description": "Retrieve free slots for the date (plus the next 7 days, used for alternatives)."},
+    {"id": "present_slot", "type": "select", "handler": "choose_slot", "store": "selected_slot",
+     "description": "Match slots to the user's preference; present one, or alternatives if unavailable."},
+    {"id": "confirm_booking", "type": "confirm", "for_step": "execute_booking",
+     "description": "Ask for EXPLICIT confirmation. Nothing is booked before a 'yes'."},
+    {"id": "execute_booking", "type": "tool", "tool": "book_appointment", "write": true, "use_pending": true,
+     "store": "booking", "extract": "appointment",
+     "args": {"patient_id": "$results.patient.id", "slot_id": "$results.selected_slot.slot_id",
+              "service": "$slots.service", "idempotency_key": "$pending.idempotency_key"},
+     "description": "Create the booking (idempotent)."},
+    {"id": "validate_booking", "type": "validate", "tool": "validate_appointment", "store": "validation",
+     "args": {"appointment_id": "$results.booking.appointment_id",
+              "expected_patient_id": "$pending.args.patient_id",
+              "expected_slot_id": "$pending.args.slot_id"},
+     "description": "Re-read the database and verify the booking exists."},
+    {"id": "return_confirmation", "type": "respond"}
+  ],
+  "messages": {
+    "help": "Hi! I'm the clinic booking assistant. I can book dental cleanings, dental checkups, general consultations, eye exams and skin consultations. What would you like to book?",
+    "confirm_request": "I found an available slot:\n\n{summary}\n{other}\nWould you like me to confirm this booking? (yes / no)",
+    "alternatives": "Sorry, {requested} isn't available. Here are some alternatives:\n\n{options}\n\nWhich one would you like?",
+    "alternatives_none": "Sorry, I couldn't find any availability for {requested} in the next two weeks. Would another date work?",
+    "success": "✅ Your appointment is booked and verified in our system.\n\n- Reference: {appointment_id}\n- Service: {service_name}\n- Doctor: {doctor_name}\n- When: {when}\n- Patient: {patient_name}\n\nIs there anything else I can help with?",
+    "cancelled": "No problem — I've cancelled this request. Nothing was booked. Let me know if you'd like to start again.",
+    "conflict": "That time slot was just taken by someone else, so nothing was booked.",
+    "error_exhausted_write": "I couldn't complete your booking: our booking system is temporarily unavailable. I tried {attempts} times and nothing was booked. Please try again in a few minutes.",
+    "error_exhausted_read": "Our system is temporarily unavailable, so I couldn't {action}. Nothing has been booked. Please try again shortly.",
+    "validation_failed": "I submitted your booking but could not verify it in our system ({reason}). I can't confirm it is booked — please contact the clinic and quote reference {reference}."
+  }
+}

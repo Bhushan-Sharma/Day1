@@ -1,0 +1,13 @@
+# Core agent stack (versions below are the ones the test-suite was run against)
+langchain-core>=1.7
+langchain-anthropic>=1.7      # Claude via LangChain (swap for langchain-openai etc. if needed)
+langgraph>=1.2
+pydantic>=2.10
+python-dotenv>=1.0
+
+# UI
+streamlit>=1.40
+pandas>=2.0
+
+# Tests
+pytest>=8.0

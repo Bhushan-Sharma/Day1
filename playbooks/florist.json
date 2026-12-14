@@ -1,0 +1,104 @@
+{
+  "domain": "florist",
+  "name": "Florist ordering",
+  "version": "1.0",
+  "description": "Order flowers: understand request -> search products -> quantity -> stock check -> customer + delivery details -> price -> confirm -> order -> validate -> confirmation.",
+  "slots": {
+    "product": {
+      "from_intent": "product", "validator": "text",
+      "label": "which flowers you'd like",
+      "prompt": "Which flowers would you like to order? (For example red roses, tulips, sunflowers, lilies, orchids or a mixed bouquet.)",
+      "invalidates": ["products", "product", "availability", "total"]
+    },
+    "quantity": {
+      "from_intent": "quantity", "validator": "quantity",
+      "label": "the quantity",
+      "prompt": "How many would you like?",
+      "invalidates": ["availability", "total"]
+    },
+    "customer_name": {
+      "from_intent": "full_name", "validator": "name",
+      "label": "your full name",
+      "prompt": "May I have your full name?",
+      "invalidates": ["customer"]
+    },
+    "customer_phone": {
+      "from_intent": "phone", "validator": "phone",
+      "label": "a contact phone number",
+      "prompt": "What's a good phone number for the order?",
+      "invalidates": ["customer"]
+    },
+    "delivery_address": {
+      "from_intent": "delivery_address", "validator": "address",
+      "label": "the delivery address",
+      "prompt": "What's the delivery address?",
+      "invalidates": []
+    },
+    "delivery_date": {
+      "from_intent": "date", "validator": "date",
+      "label": "the delivery date",
+      "prompt": "What date should we deliver on?",
+      "invalidates": []
+    }
+  },
+  "steps": [
+    {"id": "understand_request", "type": "understand",
+     "description": "Intent + entities are extracted by the intent node (LLM, structured output)."},
+    {"id": "collect_product", "type": "collect", "slots": ["product"]},
+    {"id": "search_products", "type": "tool", "tool": "search_products",
+     "args": {"query": "$slots.product"}, "store": "products",
+     "description": "Search the catalogue."},
+    {"id": "choose_product", "type": "select", "handler": "choose_product", "store": "product",
+     "description": "Pick the product (ask the user if several match)."},
+    {"id": "collect_quantity", "type": "collect", "slots": ["quantity"],
+     "description": "Quantity must be known before stock can be checked."},
+    {"id": "check_stock", "type": "tool", "tool": "check_product_availability",
+     "args": {"product_id": "$results.product.product_id", "quantity": "$slots.quantity"},
+     "store": "availability", "description": "Check stock for the requested quantity."},
+    {"id": "collect_customer_details", "type": "collect", "slots": ["customer_name", "customer_phone"],
+     "skip_if_result": "customer",
+     "description": "Collect customer details unless the application context already identifies the customer."},
+    {"id": "resolve_customer", "type": "tool", "tool": "get_customer_details",
+     "args": {"phone": "$slots.customer_phone"}, "store": "customer", "extract": "customer",
+     "skip_if_result": "customer",
+     "on_not_found": {"tool": "register_customer",
+                      "args": {"name": "$slots.customer_name", "phone": "$slots.customer_phone"},
+                      "extract": "customer"}},
+    {"id": "collect_delivery_details", "type": "collect", "slots": ["delivery_address", "delivery_date"]},
+    {"id": "calculate_total", "type": "tool", "tool": "calculate_order_total",
+     "args": {"product_id": "$results.product.product_id", "quantity": "$slots.quantity"},
+     "store": "total", "description": "Calculate the order amount."},
+    {"id": "confirm_order", "type": "confirm", "for_step": "place_order",
+     "description": "Ask for EXPLICIT confirmation. Nothing is ordered before a 'yes'."},
+    {"id": "place_order", "type": "tool", "tool": "place_order", "write": true, "use_pending": true,
+     "store": "order", "extract": "order",
+     "args": {"customer_id": "$results.customer.id", "product_id": "$results.product.product_id",
+              "quantity": "$slots.quantity", "delivery_address": "$slots.delivery_address",
+              "delivery_date": "$slots.delivery_date", "expected_total": "$results.total.total",
+              "idempotency_key": "$pending.idempotency_key"},
+     "description": "Place the order (idempotent)."},
+    {"id": "validate_order", "type": "validate", "tool": "validate_order", "store": "validation",
+     "args": {"order_id": "$results.order.order_id",
+              "expected_customer_id": "$pending.args.customer_id",
+              "expected_product_id": "$pending.args.product_id",
+              "expected_quantity": "$pending.args.quantity",
+              "expected_total": "$pending.args.expected_total"},
+     "description": "Re-read the database and verify the order exists and matches."},
+    {"id": "return_confirmation", "type": "respond"}
+  ],
+  "messages": {
+    "help": "Hi! I'm the florist ordering assistant. I can search our flowers and place an order for delivery. What would you like to order?",
+    "confirm_request": "Here's your order:\n\n{summary}\n\nShall I place this order? (yes / no)",
+    "product_choices": "We have several matches for \"{query}\":\n\n{options}\n\nWhich one would you like?",
+    "product_list": "Here's what we have:\n\n{options}\n\nTell me what you'd like and how many, and I'll set up the order.",
+    "no_products": "Sorry, I couldn't find any flowers matching \"{query}\". You can ask me \"what flowers do you have?\" to see the catalogue.",
+    "insufficient_stock": "Sorry, we only have {stock} of {product} in stock (you asked for {requested}). How many would you like instead, or would you prefer something else?",
+    "out_of_stock": "Sorry, {product} is out of stock right now. Would you like to choose something else?",
+    "success": "✅ Your order is placed and verified in our system.\n\n- Order: {order_id}\n- Item: {product_name} × {quantity}\n- Total: {total} (incl. {delivery_fee} delivery)\n- Deliver to: {delivery_address}\n- Delivery date: {delivery_date}\n- Customer: {customer_name}\n\nIs there anything else I can help with?",
+    "cancelled": "No problem — I've cancelled this request. Nothing was ordered. Let me know if you'd like to start again.",
+    "conflict": "Something changed while I was placing your order (price or stock), so nothing was ordered.",
+    "error_exhausted_write": "I couldn't place your order: our ordering system is temporarily unavailable. I tried {attempts} times and nothing was ordered. Please try again in a few minutes.",
+    "error_exhausted_read": "Our system is temporarily unavailable, so I couldn't {action}. Nothing has been ordered. Please try again shortly.",
+    "validation_failed": "I submitted your order but could not verify it in our system ({reason}). I can't confirm it was placed — please contact the shop and quote reference {reference}."
+  }
+}
