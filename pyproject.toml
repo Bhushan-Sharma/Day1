@@ -1,0 +1,28 @@
+[project]
+name = "booking-agent"
+version = "0.1.0"
+description = "Agentic restaurant booking assistant (Strands Agents, free LLM providers)"
+requires-python = ">=3.10"
+dependencies = [
+    "strands-agents[openai,gemini]>=1.0",
+    "python-dotenv>=1.0",
+    "starlette>=0.40",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+booking-agent = "booking_agent.cli:main"
+booking-agent-ui = "booking_agent.web:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
