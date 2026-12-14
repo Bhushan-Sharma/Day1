@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booking Agent</title>
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --line:#e3e6ea; --ink:#1d2330; --muted:#6b7280; --accent:#2f6fde; --ok:#1f8a4c; --err:#c2410c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; gap:12px; align-items:center; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0 12px 0 0; }
+  select, button { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; cursor:pointer; }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 380px; height: calc(100vh - 57px); }
+  #chat { display:flex; flex-direction:column; min-height:0; }
+  #log { flex:1; overflow:auto; padding:20px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:75%; padding:10px 14px; border-radius:12px; white-space:pre-wrap; }
+  .user { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+  .agent { align-self:flex-start; background:var(--panel); border:1px solid var(--line); border-bottom-left-radius:4px; }
+  form { display:flex; gap:8px; padding:12px 20px; border-top:1px solid var(--line); background:var(--panel); }
+  form input { flex:1; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  aside { border-left:1px solid var(--line); background:var(--panel); overflow:auto; padding:16px; font-size:13px; }
+  aside h2 { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:16px 0 8px; }
+  .tool { border:1px solid var(--line); border-radius:6px; padding:6px 8px; margin-bottom:6px; }
+  .tool b.ok { color:var(--ok); } .tool b.err { color:var(--err); }
+  pre { margin:4px 0 0; white-space:pre-wrap; word-break:break-word; font-size:12px; color:var(--muted); max-height:160px; overflow:auto; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; background:#eef2fb; color:var(--accent); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Booking Agent</h1>
+  <label>Runtime environment
+    <select id="env">
+      <option value="clinic">clinic</option>
+      <option value="flourish">flourish</option>
+      <option value="auto">auto (shared portal)</option>
+    </select>
+  </label>
+  <button id="new">New conversation</button>
+  <span class="pill" id="active">-</span>
+</header>
+<main>
+  <section id="chat">
+    <div id="log"></div>
+    <form id="form"><input id="input" autocomplete="off" placeholder="e.g. I want to book an appointment with Dr. Smith tomorrow"><button class="primary">Send</button></form>
+  </section>
+  <aside>
+    <h2>Session state</h2><pre id="state">-</pre>
+    <h2>Tool calls (latest turn first)</h2><div id="tools"></div>
+  </aside>
+</main>
+<script>
+let sessionId = null;
+const $ = (id) => document.getElementById(id);
+
+function add(role, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  div.textContent = text;
+  $("log").appendChild(div);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+async function newSession() {
+  const res = await fetch("/api/sessions", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ environment_type: $("env").value }) });
+  const state = await res.json();
+  sessionId = state.session_id;
+  $("log").innerHTML = ""; $("tools").innerHTML = "";
+  render(state);
+  add("agent", "Hi! How can I help you today?");
+}
+
+function render(state) {
+  $("state").textContent = JSON.stringify({ environment_type: state.environment_type, active_environment: state.active_environment,
+    pending_booking: state.pending_booking, bookings: state.bookings, last_intent: state.last_intent }, null, 2);
+  $("active").textContent = "active: " + (state.active_environment || "not selected");
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("input").value.trim();
+  if (!text) return;
+  $("input").value = ""; add("user", text);
+  const button = e.target.querySelector("button"); button.disabled = true;
+  try {
+    const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, message: text }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || res.statusText);
+    add("agent", data.reply);
+    render(data.state);
+    const block = document.createElement("div");
+    for (const call of data.tool_calls) {
+      const el = document.createElement("div"); el.className = "tool";
+      el.innerHTML = `<b class="${call.ok ? "ok" : "err"}">${call.ok ? "✓" : "✗"}</b> <code></code><pre></pre>`;
+      el.querySelector("code").textContent = call.name + " " + JSON.stringify(call.arguments);
+      el.querySelector("pre").textContent = JSON.stringify(call.result, null, 1);
+      block.appendChild(el);
+    }
+    $("tools").prepend(block);
+  } catch (err) { add("agent", "⚠️ " + err.message); }
+  finally { button.disabled = false; $("input").focus(); }
+});
+$("new").addEventListener("click", newSession);
+$("env").addEventListener("change", newSession);
+newSession();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "Booking Assistant",
+  "short_name": "Book",
+  "description": "Book clinic appointments and Flourish classes by chatting.",
+  "start_url": "/m",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f5f8",
+  "theme_color": "#4f5bd5",
+  "icons": [
+    { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
