@@ -1,7 +1,14 @@
 import http from 'node:http'
 import { loadDotEnv } from './env.ts'
 import { detectProvider, runUnderstandingLayer } from './extractor.ts'
-import { SAMPLE_CLINICAL_NOTE, SAMPLE_ENTERPRISE_QUOTE } from './samples.ts'
+import {
+  SAMPLE_CLINICAL_DICTATION,
+  SAMPLE_CLINICAL_INTERVIEW,
+  SAMPLE_CLINICAL_SPARSE,
+  SAMPLE_ENTERPRISE_QUOTE,
+  SAMPLE_ENTERPRISE_SPARSE,
+  SAMPLE_ENTERPRISE_URGENT
+} from './samples.ts'
 import type { UseCase } from './types.ts'
 import { renderWebUi } from './ui.ts'
 
@@ -32,8 +39,36 @@ const server = http.createServer(async (req, res) => {
       res.end(
         renderWebUi({
           provider: detectProvider(),
-          clinicalSample: SAMPLE_CLINICAL_NOTE,
-          enterpriseSample: SAMPLE_ENTERPRISE_QUOTE
+          samples: {
+            clinical_consultation: [
+              {
+                title: 'Clinician dictation',
+                preview: SAMPLE_CLINICAL_DICTATION
+              },
+              {
+                title: 'Sparse note',
+                preview: SAMPLE_CLINICAL_SPARSE
+              },
+              {
+                title: 'Patient interview',
+                preview: SAMPLE_CLINICAL_INTERVIEW
+              }
+            ],
+            enterprise_quote: [
+              {
+                title: 'Full quote email',
+                preview: SAMPLE_ENTERPRISE_QUOTE
+              },
+              {
+                title: 'Sparse quote email',
+                preview: SAMPLE_ENTERPRISE_SPARSE
+              },
+              {
+                title: 'Hazardous rush quote',
+                preview: SAMPLE_ENTERPRISE_URGENT
+              }
+            ]
+          }
         })
       )
       return

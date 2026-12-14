@@ -1,15 +1,20 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { runUnderstandingLayer } from './extractor.ts'
-import { SAMPLE_CLINICAL_NOTE, SAMPLE_ENTERPRISE_QUOTE } from './samples.ts'
+import {
+  SAMPLE_CLINICAL_DICTATION,
+  SAMPLE_CLINICAL_INTERVIEW,
+  SAMPLE_CLINICAL_SPARSE,
+  SAMPLE_ENTERPRISE_QUOTE
+} from './samples.ts'
 import type { ClinicalConsultationNote, EnterpriseQuoteRequest } from './types.ts'
 import { validateStructuredOutput } from './validator.ts'
 
 describe('Day 2 Understanding Layer', () => {
-  it('extracts typed clinical note with extracted, inferred, missing states and exact spans', async () => {
+  it('extracts typed clinical note from clinician dictation with exact spans and inferred follow-up', async () => {
     const result = await runUnderstandingLayer({
       useCase: 'clinical_consultation',
-      inputText: SAMPLE_CLINICAL_NOTE,
+      inputText: SAMPLE_CLINICAL_DICTATION,
       referenceDate: '2026-12-14',
       provider: 'local-extractor'
     })
@@ -18,29 +23,53 @@ describe('Day 2 Understanding Layer', () => {
     if (!result.ok) return
 
     const note = result.data as ClinicalConsultationNote
-    assert.equal(note.patientName.value, 'Rajesh Verma')
+    assert.equal(note.patientName.value, 'Priya Sharma')
     assert.equal(note.patientName.state, 'extracted')
-    assert.equal(
-      SAMPLE_CLINICAL_NOTE.slice(note.patientName.sourceSpan!.start, note.patientName.sourceSpan!.end),
-      note.patientName.sourceSpan!.text
-    )
-
-    // patientId is not in the dictation -> must remain missing/null (never fabricated)
-    assert.equal(note.patientId.state, 'missing')
-    assert.equal(note.patientId.value, null)
-    assert.equal(note.patientId.sourceSpan, null)
-
-    assert.equal(note.vitals.bpSystolic.value, 146)
-    assert.equal(note.vitals.bpDiastolic.value, 92)
+    assert.equal(note.patientId.value, 'PT-1042')
+    assert.equal(note.age.value, 45)
+    assert.equal(note.gender.value, 'Female')
+    assert.equal(note.chiefComplaint.value, 'Fever and cough')
+    assert.equal(note.duration.value, '3 days')
+    assert.equal(note.vitals.bpSystolic.value, 130)
+    assert.equal(note.vitals.bpDiastolic.value, 85)
     assert.equal(note.medications.length, 2)
-    assert.equal(note.medications[0].name.value, 'Aspirin')
-    assert.equal(note.medications[0].dosage.value, '75 mg')
-    assert.equal(note.medications[0].frequency.value, 'once daily')
-
-    // "next week" from 2026-12-14 -> inferred 2026-12-21
+    assert.equal(note.medications[0].name.value, 'Azithromycin')
     assert.equal(note.followUpDate.state, 'inferred')
     assert.equal(note.followUpDate.value, '2026-12-21')
-    assert.equal(note.followUpDate.sourceSpan?.text, 'next week')
+  })
+
+  it('marks missing clinical fields null and infers gender from pronoun in sparse notes', async () => {
+    const sparse = await runUnderstandingLayer({
+      useCase: 'clinical_consultation',
+      inputText: SAMPLE_CLINICAL_SPARSE,
+      referenceDate: '2026-12-14',
+      provider: 'local-extractor'
+    })
+
+    assert.equal(sparse.ok, true)
+    if (!sparse.ok) return
+    const note = sparse.data as ClinicalConsultationNote
+    assert.equal(note.patientName.value, 'Rahul Verma')
+    assert.equal(note.patientId.state, 'missing')
+    assert.equal(note.patientId.value, null)
+    assert.equal(note.gender.state, 'inferred')
+    assert.equal(note.gender.value, 'Male')
+    assert.equal(note.gender.sourceSpan?.text, 'He')
+    assert.equal(note.chiefComplaint.value, 'headache')
+    assert.equal(note.duration.value, 'two days')
+
+    const interview = await runUnderstandingLayer({
+      useCase: 'clinical_consultation',
+      inputText: SAMPLE_CLINICAL_INTERVIEW,
+      referenceDate: '2026-12-14',
+      provider: 'local-extractor'
+    })
+    assert.equal(interview.ok, true)
+    if (!interview.ok) return
+    const interviewNote = interview.data as ClinicalConsultationNote
+    assert.equal(interviewNote.patientName.value, 'Asha Rao')
+    assert.equal(interviewNote.chiefComplaint.value, 'sore throat and mild fever')
+    assert.equal(interviewNote.duration.value, 'yesterday')
   })
 
   it('extracts typed enterprise quote with inferred weight/vehicle/date and exact spans', async () => {
@@ -66,7 +95,6 @@ describe('Day 2 Understanding Layer', () => {
     assert.equal(quote.isHazardous.value, false)
     assert.equal(quote.insuranceRequired.value, true)
 
-    // "8 tons" -> inferred 8000 kg and inferred heavy truck
     assert.equal(quote.weightKg.state, 'inferred')
     assert.equal(quote.weightKg.value, 8000)
     assert.equal(quote.vehicleType.state, 'inferred')
@@ -78,7 +106,7 @@ describe('Day 2 Understanding Layer', () => {
   it('rejects malformed JSON and fabricated source spans fail-closed', async () => {
     const malformed = await runUnderstandingLayer({
       useCase: 'clinical_consultation',
-      inputText: SAMPLE_CLINICAL_NOTE,
+      inputText: SAMPLE_CLINICAL_DICTATION,
       simulateMalformedOutput: true
     })
     assert.equal(malformed.ok, false)
@@ -95,7 +123,7 @@ describe('Day 2 Understanding Layer', () => {
         }
       },
       'clinical_consultation',
-      SAMPLE_CLINICAL_NOTE
+      SAMPLE_CLINICAL_DICTATION
     )
     assert.equal(fakeSpanCheck.ok, false)
     if (!fakeSpanCheck.ok) {

@@ -223,24 +223,37 @@ function startOfNextMonth(isoDate: string): string {
 }
 
 function extractClinicalLocally(rawInput: string, referenceDate: string): ClinicalConsultationNote {
-  const nameMatch = findRegexSpan(
-    rawInput,
-    /\b(?:Patient(?:\s+Name)?|Name)\s*:\s*([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/
-  )
-  const idMatch = findRegexSpan(rawInput, /\b(?:Patient\s*ID|MRN|UHID)\s*:\s*([A-Za-z0-9-]+)/i)
+  const nameMatch =
+    findRegexSpan(rawInput, /\b(?:Patient(?:\s+Name)?|Name)\s*:\s*([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/) ??
+    findRegexSpan(rawInput, /\b(?:I'm|I am|my name is)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/i) ??
+    findRegexSpan(
+      rawInput,
+      /^([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)\s*,\s*(?:ID\b|\d{1,3}\s*(?:year|yr|years|yrs|yo)\b)/
+    )
+
+  const idMatch =
+    findRegexSpan(rawInput, /\b(?:Patient\s*ID|MRN|UHID)\s*:?\s*([A-Za-z0-9-]+)/i) ??
+    findRegexSpan(rawInput, /\bID\s+([A-Za-z0-9-]+)/i)
+
   const ageMatch = findRegexSpan(rawInput, /\b(?:Age\s*:\s*)?(\d{1,3})\s*(?:year|yr|years|yrs|yo)\b/i)
   const genderMatch = findRegexSpan(rawInput, /\b(Male|Female|Other)\b/i)
+  const pronounMatch = !genderMatch ? findRegexSpan(rawInput, /\b(He|She)\b/) : null
 
   const complaintMatch =
     findRegexSpan(
       rawInput,
-      /\b(?:Chief\s+Complaint|presents?\s+with|complaining\s+of|c\/o)\s*:?\s*([^.\n;]+?)(?=\s+(?:for\s+(?:the\s+)?(?:past|last)\s+\d+|since\s+\d+)|[.\n;]|$)/i
-    ) ?? null
+      /\b(?:Chief\s+Complaint|presents?\s+with|complaining\s+of|c\/o|has\s+had|have\s+had|I've\s+had)\s*:?\s*(?:a\s+|an\s+)?([^.\n;]+?)(?=\s+(?:for\s+(?:the\s+)?(?:past|last)\s+\d+|for\s+(?:one|two|three|four|five|\d+)|since\s+\S+)|[.\n;]|$)/i
+    ) ??
+    findRegexSpan(
+      rawInput,
+      /(?:male|female|years?|yo)\.\s+([A-Z][^.\n;]+?)(?=\s+(?:for\s+(?:the\s+)?(?:past|last)\s+|for\s+\w+\s+days?|since\s+)|[.\n;]|$)/i
+    )
 
-  const durationMatch = findRegexSpan(
-    rawInput,
-    /\b(?:for\s+(?:the\s+)?(?:past|last)\s+|duration\s*:\s*|since\s+)(\d+\s+(?:day|days|week|weeks|month|months|year|years))/i
-  )
+  const durationMatch =
+    findRegexSpan(
+      rawInput,
+      /\b(?:for\s+(?:the\s+)?(?:past|last)\s+|duration\s*:\s*|since\s+|for\s+)(\d+\s+(?:days|day|weeks|week|months|month|years|year)|(?:one|two|three|four|five|six|seven)\s+(?:days|day|weeks|week)|yesterday)/i
+    ) ?? null
 
   const bpMatch = /\bBP\s*(?:is|:)?\s*(\d{2,3})\s*\/\s*(\d{2,3})\b/i.exec(rawInput)
   let bpSystolic: TraceableField<number> = missingField()
@@ -254,10 +267,9 @@ function extractClinicalLocally(rawInput: string, referenceDate: string): Clinic
     bpDiastolic = extractedField(rawInput, Number(diaText), diaStart, diaText)
   }
 
-  const patientHistoryMatch = findRegexSpan(
-    rawInput,
-    /\b(?:Past\s+Medical\s+History|Patient\s+History|History\s+of)\s*:\s*([^.\n]+)/i
-  )
+  const patientHistoryMatch =
+    findRegexSpan(rawInput, /\b(?:Past\s+Medical\s+History|Patient\s+History|History\s+of)\s*:\s*([^.\n]+)/i) ??
+    findRegexSpan(rawInput, /\bKnown\s+(?:case\s+of\s+)?([^.\n]+)/i)
   const familyHistoryMatch = findRegexSpan(rawInput, /\bFamily\s+History\s*:\s*([^.\n]+)/i)
 
   const medications: MedicationItem[] = []
@@ -312,20 +324,26 @@ function extractClinicalLocally(rawInput: string, referenceDate: string): Clinic
     followUpDate = inferredField(rawInput, addDays(referenceDate, days), phraseStart, phrase)
   }
 
+  let genderField: TraceableField<string> = missingField()
+  if (genderMatch) {
+    genderField = extractedField(
+      rawInput,
+      genderMatch.value[0].toUpperCase() + genderMatch.value.slice(1).toLowerCase(),
+      genderMatch.start,
+      genderMatch.text
+    )
+  } else if (pronounMatch) {
+    const inferredGender = pronounMatch.value === 'He' ? 'Male' : 'Female'
+    genderField = inferredField(rawInput, inferredGender, pronounMatch.start, pronounMatch.text)
+  }
+
   return {
     patientName: nameMatch
       ? extractedField(rawInput, nameMatch.value, nameMatch.start, nameMatch.text)
       : missingField(),
     patientId: idMatch ? extractedField(rawInput, idMatch.value, idMatch.start, idMatch.text) : missingField(),
     age: ageMatch ? extractedField(rawInput, Number(ageMatch.value), ageMatch.start, ageMatch.text) : missingField(),
-    gender: genderMatch
-      ? extractedField(
-          rawInput,
-          genderMatch.value[0].toUpperCase() + genderMatch.value.slice(1).toLowerCase(),
-          genderMatch.start,
-          genderMatch.text
-        )
-      : missingField(),
+    gender: genderField,
     chiefComplaint: complaintMatch
       ? extractedField(rawInput, complaintMatch.value, complaintMatch.start, complaintMatch.text)
       : missingField(),
