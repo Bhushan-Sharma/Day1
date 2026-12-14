@@ -1,0 +1,16 @@
+services:
+  floci:
+    image: floci/floci:latest
+
+    ports:
+      - "4566:4566"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    environment:
+     FLOCI_SERVICES_BEDROCK_RUNTIME_BACKEND: proxy
+     FLOCI_SERVICES_BEDROCK_RUNTIME_PROXY_URL: https://openrouter.ai/api/v1
+     FLOCI_SERVICES_BEDROCK_RUNTIME_PROXY_API_KEY: ${OPENROUTER_API_KEY:?set OPENROUTER_API_KEY in .env}
+     FLOCI_SERVICES_BEDROCK_RUNTIME_PROXY_DEFAULT_MODEL: nvidia/nemotron-3.5-super-vl:free
+     FLOCI_SERVICES_BEDROCK_RUNTIME_PROXY_REQUEST_TIMEOUT_SECONDS: "110"
