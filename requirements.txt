@@ -1,0 +1,6 @@
+claude-agent-sdk>=0.2.191
+httpx>=0.28
+rich>=14.0
+python-dotenv>=1.0
+pytest>=8.0
+pytest-asyncio>=1.0
