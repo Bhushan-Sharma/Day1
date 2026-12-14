@@ -1,0 +1,10 @@
+# Secrets (API key)
+.env
+
+# Build output (recreated on every build)
+bin/
+obj/
+
+# Visual Studio local settings and cache
+.vs/
+*.user

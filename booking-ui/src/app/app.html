@@ -1,0 +1,27 @@
+<div class="chat">
+  <h1>Booking Agent</h1>
+
+  <label>
+    Scenario:
+    <select #scenarioBox (change)="scenario = scenarioBox.value">
+      <option value="clinic">Clinic appointment</option>
+      <option value="flowers">Flower shop order</option>
+    </select>
+  </label>
+
+  <div class="messages">
+    <div>
+      @for (m of messages(); track $index) {
+        <p class="msg" [class]="m.from.toLowerCase()">{{ m.text }}</p>
+      }
+      @if (busy()) {
+        <p class="msg agent">Agent is thinking...</p>
+      }
+    </div>
+  </div>
+
+  <div class="input-row">
+    <input #box placeholder="Type your message" (keyup.enter)="send(box)" [disabled]="busy()" />
+    <button (click)="send(box)" [disabled]="busy()">Send</button>
+  </div>
+</div>

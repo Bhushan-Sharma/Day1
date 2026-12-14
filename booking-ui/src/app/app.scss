@@ -1,0 +1,77 @@
+$border: #ccc;
+$accent: #2f6fde;
+
+.chat {
+  max-width: 600px;
+  margin: 30px auto;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid $border;
+  border-radius: 8px;
+}
+
+h1 {
+  margin-top: 0;
+  font-size: 22px;
+}
+
+// Scrollable message area. column-reverse keeps it scrolled to the newest message.
+.messages {
+  display: flex;
+  flex-direction: column-reverse;
+  height: 400px;
+  overflow-y: auto;
+  margin: 15px 0;
+  padding: 10px;
+  border: 1px solid $border;
+  border-radius: 6px;
+}
+
+.msg {
+  max-width: 80%;
+  margin: 6px 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  white-space: pre-wrap; // keep line breaks from the agent's replies
+
+  &.you {
+    margin-left: auto;
+    background: $accent;
+    color: #fff;
+  }
+
+  &.agent {
+    background: #eee;
+  }
+
+  &.error {
+    background: #fde2e2;
+    color: #a00;
+  }
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+
+  input {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid $border;
+    border-radius: 6px;
+  }
+
+  button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    background: $accent;
+    color: #fff;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
