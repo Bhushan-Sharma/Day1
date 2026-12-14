@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/* FullCalendar clean healthcare theme overrides */
+.fc {
+  font-family: inherit;
+  --fc-border-color: #e2e8f0;
+  --fc-today-bg-color: #eff6ff;
+  --fc-button-bg-color: #ffffff;
+  --fc-button-border-color: #cbd5e1;
+  --fc-button-text-color: #334155;
+  --fc-button-hover-bg-color: #f1f5f9;
+  --fc-button-hover-border-color: #94a3b8;
+  --fc-button-active-bg-color: #2563eb;
+  --fc-button-active-border-color: #2563eb;
+  --fc-button-active-text-color: #ffffff;
+}
+
+.fc .fc-toolbar-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.fc .fc-button {
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.5rem;
+  box-shadow: none !important;
+}
+
+.fc .fc-daygrid-day.fc-day-selected-custom {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+  background-color: #eff6ff !important;
+}
+
+.fc .fc-daygrid-day.day-status-available {
+  background-color: rgba(16, 185, 129, 0.08);
+}
+
+.fc .fc-daygrid-day.day-status-unavailable {
+  background-color: rgba(239, 68, 68, 0.06);
+}
+
+.fc .fc-daygrid-day.day-status-holiday {
+  background-color: rgba(100, 116, 139, 0.14);
+}
+
