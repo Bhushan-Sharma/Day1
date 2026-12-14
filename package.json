@@ -1,0 +1,12 @@
+{
+  "name": "ai-training-day2-understanding-layer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Day 2 Assignment: Understanding Layer - Typed, Validated, Traceable JSON Extraction (Clinical & Enterprise)",
+  "scripts": {
+    "start": "node --experimental-strip-types src/cli.ts",
+    "web": "node --experimental-strip-types src/server.ts",
+    "test": "node --experimental-strip-types --test src/extractor.test.ts"
+  }
+}
