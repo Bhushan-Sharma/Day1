@@ -1,4 +1,4 @@
-import { createApp } from './app';
+  import { createApp } from './app';
 import { env } from './config/env';
 import { connectDatabase } from './config/database';
 import { syncDatabase } from './models';
@@ -21,5 +21,5 @@ async function bootstrap() {
   }
 }
 
-bootstrap();
+   bootstrap();
 
